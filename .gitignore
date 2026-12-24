@@ -1,7 +1,61 @@
-.runtime/
-.venv/
+MetalliSense_Agent_R/MetalliSense_Agent/app/data/tts_cache/
 __pycache__/
-.pytest_cache/
-node_modules/
-dist/
+*.pyc
+
 .env
+**/.env
+.env.local
+
+dist/
+node_modules/
+
+.venv/
+
+*.wav
+.venv/
+
+# Gnani noise bench: keep phrases.csv and report.md; exclude audio and transcript cache.
+MetalliSense_Agent_R/MetalliSense_Agent/tools/noise_bench/*.wav
+MetalliSense_Agent_R/MetalliSense_Agent/tools/noise_bench/**/*.wav
+MetalliSense_Agent_R/MetalliSense_Agent/tools/noise_bench/results_cache.json
+MetalliSense_Agent_R/MetalliSense_Agent/tools/noise_bench/results_cache.json.tmp
+
+test-results/
+playwright-report/
+
+# TTS voice auditions are local audio artifacts.
+# Approved application tour audio is a production asset, not a local audition.
+MetalliSense_Agent_R/MetalliSense_Agent/tools/local_wake_data/
+!MetalliSense_Frontend_R/MetalliSense_Frontend/public/audio/kural-tour-ta-v1/*.wav
+MetalliSense_Agent_R/MetalliSense_Agent/tools/tts_audition/*.wav
+
+# Phone recordings/caches stay local; keep report CSV/MD and phrase templates tracked.
+MetalliSense_Agent_R/MetalliSense_Agent/tools/noise_bench/real_calls/*.m4a
+MetalliSense_Agent_R/MetalliSense_Agent/tools/noise_bench/real_calls/*.wav
+MetalliSense_Agent_R/MetalliSense_Agent/tools/noise_bench/real_calls/*.mp3
+MetalliSense_Agent_R/MetalliSense_Agent/tools/noise_bench/real_calls/*.ogg
+MetalliSense_Agent_R/MetalliSense_Agent/tools/noise_bench/real_calls/*.aac
+MetalliSense_Agent_R/MetalliSense_Agent/tools/noise_bench/telephony_8k/*.wav
+MetalliSense_Agent_R/MetalliSense_Agent/tools/noise_bench/telephony_8k/**/*.wav
+MetalliSense_Agent_R/MetalliSense_Agent/tools/noise_bench/telephony_8k/results_cache.json*
+MetalliSense_Agent_R/MetalliSense_Agent/tools/noise_bench/real_calls/results_cache.json*
+
+# Personal Kural pilot recordings, annotation sidecars and private progress exports.
+**/kural-personal-pilot-v1_*
+
+debug.log
+
+# Local voice approval/audit/audio evidence (never production assets).
+**/voice_audit/
+**/voice_audio/
+**/voice_auth/
+
+# Reversible local overnight snapshots and test evidence.
+.overnight_backup/
+
+# test run logs
+*.log
+
+# python virtual envs
+venv/
+.venv/
