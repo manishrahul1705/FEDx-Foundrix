@@ -1,0 +1,13 @@
+import {useRegisterVoicePage} from '../context/VoicePageContext';
+import React,{useState} from 'react';
+import { useNavigate } from 'react-router-dom';
+import Card from '../components/common/Card';
+import Button from '../components/common/Button';
+import toast from 'react-hot-toast';
+export default function ChargeOptimizer(){
+ useRegisterVoicePage({}, 'ChargeOptimizer');
+ const [grade,setGrade]=useState('SG-IRON'),[target,setTarget]=useState(1000),[risk,setRisk]=useState(0),[result,setResult]=useState(null),[busy,setBusy]=useState(false);const navigate=useNavigate();
+ async function run(){setBusy(true);try{const r=await fetch('/__mock/optimize',{method:'POST',body:JSON.stringify({grade,targetKg:Number(target),riskWeight:Number(risk)})});const j=await r.json();if(!r.ok)throw new Error(j.message);setResult(j.data);}catch(e){toast.error(e.message);}finally{setBusy(false);}}
+ async function useMix(c){setBusy(true);try{const r=await fetch('http://localhost:3000/api/v2/premelt/heats',{method:'POST',body:JSON.stringify({grade,targetKg:Number(target),charge:c.charge,plannedBy:'Demo charge planner'})});const j=await r.json();if(!r.ok)throw new Error(j.message);toast.success(j.data.heatId+' planned; stock remains available until approved furnace start');navigate('/premelt-gate');}catch(e){toast.error(e.message);}finally{setBusy(false);}}
+ return <Card title="Charge Optimizer"><div className="space-y-4"><div className="flex flex-wrap gap-4"><label>Grade <select aria-label="Optimizer grade" value={grade} onChange={e=>setGrade(e.target.value)} className="border rounded p-2">{['SG-IRON','GREY-IRON','LOW-CARBON-STEEL','MEDIUM-CARBON-STEEL','HIGH-CARBON-STEEL'].map(g=><option key={g}>{g}</option>)}</select></label><label>Target kg <input aria-label="Target kg" type="number" min="1" value={target} onChange={e=>setTarget(e.target.value)} className="border rounded p-2"/></label><label>Cost vs risk <input aria-label="Cost vs risk" type="range" min="0" max="1" step=".1" value={risk} onChange={e=>setRisk(e.target.value)}/></label><Button onClick={run} disabled={busy}>Optimize charge</Button></div>{result&&!result.feasible&&<p role="alert">{result.blockingConstraint}</p>}<div className="grid lg:grid-cols-3 gap-4">{result?.candidates.map((c,i)=><div key={i} className="border rounded-xl p-4 space-y-3"><h3 className="font-bold">{c.label}</h3><p>₹{c.totalCost.toFixed(0)} · Risk {(c.risk*100).toFixed(1)}%</p>{c.charge.map(l=><p key={l.lotId}>{l.lotId}: {l.kg.toFixed(1)} kg</p>)}<Button onClick={()=>useMix(c)} disabled={busy}>Use this mix</Button></div>)}</div></div></Card>;
+}
