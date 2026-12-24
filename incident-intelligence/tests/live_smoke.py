@@ -79,6 +79,9 @@ def main():
                 if reading["stream"] == "express-dispatch":
                     assert report["classification"] == "incident" and report["gaps"]
                 if reading["stream"] == "eu-dispatch":
+                    trigger = next((claim for claim in report["causal_chain"]
+                                    if "source contract dropped parcel_weight" in claim["statement"]), None)
+                    assert trigger and len(trigger["evidence_ids"]) == 5, report
                     base = f"/api/incidents/{reading['id']}"
                     review_path = base
                     if sample_dir := os.environ.get("DISPATCH_SAMPLE_DIR"):

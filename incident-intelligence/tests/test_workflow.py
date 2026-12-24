@@ -147,6 +147,60 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(job["data"]["error"], "missing_field")
         metric = evidence[impact["evidence_ids"][0]]["data"]
         self.assertGreaterEqual(metric["freshness"], metric["threshold"])
+        self.assertIn("cannot establish which side changed", " ".join(report["gaps"]))
+
+    def compare_schema_cycles(self, previous_field, current_field, source_field, *, change_both=False):
+        stream = "heldout-contract"
+        now = time.time()
+        with closing(connect(self.source)) as db, db:
+            for offset in (13, 5, 1):
+                healthy = offset == 13
+                field = previous_field if healthy else current_field
+                incoming = previous_field if healthy else source_field
+                transform_revision = "transform-r1" if field == previous_field and not (change_both and not healthy) \
+                    else "transform-r2"
+                records = [
+                    ("contract", "shipment-api", {"fields": ["shipment_id", incoming], "unit": "kg",
+                                                 "revision": f"source-{incoming}"}),
+                    ("deployment", "transform", {"required_field": field, "unit": "kg",
+                                                 "revision": transform_revision}),
+                    ("ingest", "ingestion", {"outcome": "accepted", "fields": ["shipment_id", incoming]}),
+                    ("job", "transform", {"outcome": "success"} if healthy else {
+                        "outcome": "failed", "error": "missing_field", "field": field,
+                    }),
+                    ("metric", "reporting", {"freshness": 0 if healthy else 13 - offset, "threshold": 6}),
+                ]
+                db.executemany(
+                    "INSERT INTO telemetry(stream,cycle,observed,kind,component,record) VALUES(?,?,?,?,?,?)",
+                    [(stream, f"cycle-{offset}", now - offset, kind, component, json.dumps(payload))
+                     for kind, component, payload in records],
+                )
+        reading = next(signal for signal in self.reader.feed() if signal["stream"] == stream)
+        response = self.client.post("/api/incidents", json={"signal_id": reading["id"]})
+        self.assertEqual(response.status_code, 200, response.text)
+        report = response.json()
+        self.assertEqual(report["cause"], "schema")
+        baseline = next(step for step in report["trace"] if step["tool"] == "read_baseline")
+        self.assertEqual(baseline["status"], "ok")
+        self.assertEqual(len(baseline["evidence_ids"]), 3)
+        self.assertEqual(baseline["scope"]["stream"], stream)
+        self.assertLessEqual(report["usage"]["tool_calls"], 8)
+        return report, baseline
+
+    def test_source_change_isolated_using_the_last_successful_cycle(self):
+        report, baseline = self.compare_schema_cycles("box_count", "box_count", "parcel_count")
+        trigger = next(row for row in report["causal_chain"] if "source contract dropped box_count" in row["statement"])
+        self.assertTrue(set(baseline["evidence_ids"]) <= set(trigger["evidence_ids"]))
+
+    def test_deployment_change_isolated_using_the_last_successful_cycle(self):
+        report, baseline = self.compare_schema_cycles("box_count", "parcel_count", "box_count")
+        trigger = next(row for row in report["causal_chain"] if "began requiring parcel_count" in row["statement"])
+        self.assertTrue(set(baseline["evidence_ids"]) <= set(trigger["evidence_ids"]))
+
+    def test_concurrent_changes_keep_trigger_unconfirmed(self):
+        report, _ = self.compare_schema_cycles("box_count", "box_count", "parcel_count", change_both=True)
+        self.assertEqual(len(report["causal_chain"]), 3)
+        self.assertIn("cannot establish which side changed", " ".join(report["gaps"]))
 
     def test_false_alarm_and_missing_evidence_have_no_proposal(self):
         healthy, partial = self.report(4), self.report(5)

@@ -14,6 +14,7 @@ from pathlib import Path
 MAX_READS = 8
 MAX_DELAY = 15
 MAX_METRIC_GAP = 6
+BASELINE_WINDOW = 900
 PROMPT_VERSION = "planner-v1"
 PROMPT = (
     "Choose one next read from allowed_reads to distinguish causes of the signal. "
@@ -132,7 +133,7 @@ class EvidenceReader:
         return row
 
     def read(self, anchor, kind):
-        if kind not in SCHEMA:
+        if kind not in SCHEMA and kind != "baseline":
             raise ValueError("Unsupported evidence read")
         with closing(self.connect()) as db:
             if kind == "metric":
@@ -140,6 +141,16 @@ class EvidenceReader:
                     "SELECT * FROM telemetry WHERE stream=? AND kind=? AND id<=? AND observed BETWEEN ? AND ? "
                     "ORDER BY observed DESC, id DESC LIMIT 4",
                     (anchor["stream"], kind, anchor["id"], anchor["observed"] - 30, anchor["observed"]),
+                ).fetchall()
+            elif kind == "baseline":
+                rows = db.execute(
+                    "SELECT * FROM telemetry WHERE stream=? AND id<? AND observed<? "
+                    "AND kind IN ('contract','deployment','job') AND cycle=(SELECT cycle FROM telemetry "
+                    "WHERE stream=? AND kind='job' AND id<? AND observed>=? AND observed<? "
+                    "AND CASE WHEN json_valid(record) THEN json_extract(record,'$.outcome') END='success' "
+                    "ORDER BY observed DESC, id DESC LIMIT 1) ORDER BY id LIMIT 6",
+                    (anchor["stream"], anchor["id"], anchor["observed"], anchor["stream"], anchor["id"],
+                     anchor["observed"] - BASELINE_WINDOW, anchor["observed"]),
                 ).fetchall()
             else:
                 rows = db.execute(
@@ -156,6 +167,40 @@ def data(evidence, kind):
 
 def claim(evidence, text, *kinds):
     return {"statement": text, "evidence_ids": [evidence[kind][0]["id"] for kind in kinds]}
+
+
+def mismatch_trigger(evidence):
+    records = evidence.get("baseline", [])
+    prior = {record["kind"]: record for record in records}
+    if len(records) != 3 or prior.keys() != {"contract", "deployment", "job"}:
+        return None
+    if prior["job"]["data"].get("outcome") != "success":
+        return None
+    old_contract, old_deployment = prior["contract"]["data"], prior["deployment"]["data"]
+    new_contract, new_deployment = data(evidence, "contract"), data(evidence, "deployment")
+    previous_fields, current_fields = old_contract.get("fields", []), new_contract.get("fields", [])
+    previous_field, current_field = old_deployment.get("required_field"), new_deployment.get("required_field")
+    revisions = [record.get("revision") for record in (old_contract, old_deployment, new_contract, new_deployment)]
+    if (not all(revisions) or "[redacted]" in revisions + previous_fields + current_fields
+            or previous_field not in previous_fields or current_field in current_fields):
+        return None
+    contract_fields_match = set(previous_fields) == set(current_fields)
+    same_contract = contract_fields_match and old_contract.get("unit") == new_contract.get("unit")
+    if (old_deployment == new_deployment and old_contract["revision"] != new_contract["revision"]
+            and previous_field not in current_fields):
+        statement = f"Since the last successful run, the source contract dropped {previous_field}, " \
+                    "which the unchanged transform still requires."
+    elif (same_contract and old_contract["revision"] == new_contract["revision"]
+          and old_deployment["revision"] != new_deployment["revision"] and previous_field != current_field):
+        statement = f"Since the last successful run, the deployed transform began requiring {current_field}, " \
+                    "which is absent from the unchanged source contract."
+    else:
+        return None
+    return {
+        "statement": statement,
+        "evidence_ids": [prior[kind]["id"] for kind in ("contract", "deployment", "job")]
+                        + [evidence[kind][0]["id"] for kind in ("contract", "deployment")],
+    }
 
 
 def fallback_plan(evidence):
@@ -311,10 +356,14 @@ def investigate(reader, anchor, planner=None):
         if status != "ok":
             gaps.append(f"{kind} evidence was {status}.")
         evidence[kind] = rows
+        window, limit = {
+            "metric": ("30 seconds", 4),
+            "baseline": (f"last successful transform within {BASELINE_WINDOW // 60} minutes", 6),
+        }.get(kind, ("alert cycle", 4))
         trace.append({"tool": f"read_{kind}", "at": retrieved, "decision": reason,
                       "status": status, "evidence_ids": [record["id"] for record in rows],
                       "scope": {"stream": signal["stream"], "signal_id": signal["id"],
-                                "window": "30 seconds" if kind == "metric" else "alert cycle", "limit": 4}})
+                                "window": window, "limit": limit}})
 
     read("metric", "Compare the signal with recent reporting freshness observations.")
     freshest = data(evidence, "metric")
@@ -348,6 +397,14 @@ def investigate(reader, anchor, planner=None):
 
     if diagnosis:
         code, title, domain, chain, alternatives = diagnosis
+        if code == "schema":
+            if len(trace) < MAX_READS:
+                read("baseline", "Compare the current contract and deployment with the last successful transform.")
+            trigger = mismatch_trigger(evidence)
+            if trigger:
+                chain.insert(2, trigger)
+            else:
+                gaps.append("The mismatch is confirmed. The available history cannot establish which side changed.")
         chain.append({"statement": f"Reporting freshness was {lag:g}s against a {threshold:g}s limit "
                                    "after a preceding breach.",
                       "evidence_ids": [row["id"] for row in metric_rows[:2]]})

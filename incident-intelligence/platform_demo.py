@@ -64,7 +64,7 @@ class ShipmentSource(BaseHTTPRequestHandler):
 
     def do_GET(self):
         stream = self.path.removeprefix("/shipments/")
-        scenario = next((name for name, value in SCENARIOS.items() if value == stream), None)
+        scenario = self.server.scenarios.get(stream)
         if not self.path.startswith("/shipments/") or scenario is None:
             self.send_error(404)
             return
@@ -175,6 +175,7 @@ def tick(db: sqlite3.Connection, stream: str, scenario: str, now: float, fetch) 
 
 def run(path: Path, interval: float) -> None:
     with ThreadingHTTPServer(("127.0.0.1", 0), ShipmentSource) as source:
+        source.scenarios = {stream: scenario for scenario, stream in SCENARIOS.items()}
         thread = Thread(target=source.serve_forever, daemon=True)
         thread.start()
         endpoint = f"http://127.0.0.1:{source.server_port}"
@@ -184,10 +185,14 @@ def run(path: Path, interval: float) -> None:
 
         try:
             with closing(connect(path)) as db:
+                first_cycle = True
                 while True:
                     now = time.time()
                     for scenario, stream in SCENARIOS.items():
-                        tick(db, stream, scenario, now, fetch)
+                        active = "healthy" if first_cycle and scenario == "schema" else scenario
+                        source.scenarios[stream] = active
+                        tick(db, stream, active, now, fetch)
+                    first_cycle = False
                     with db:
                         db.execute("DELETE FROM telemetry WHERE observed < ?", (now - 900,))
                         cutoff = str(int((now - 900) * 1e9)).zfill(19)
