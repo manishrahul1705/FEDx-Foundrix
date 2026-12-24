@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Read-only incident investigation for a live shipment data platform">
+  <title>Dispatch Trace</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="mark" aria-hidden="true">↳</span> Dispatch Trace</div>
+    <div class="connection"><span id="connection-dot" class="dot"></span><span id="connection">Connecting</span></div>
+  </header>
+  <main class="layout">
+    <aside class="rail" aria-label="Incident navigation">
+      <section>
+        <h2>Live signals <span id="feed-count"></span></h2>
+        <div id="signals" class="listing"><p class="muted">Reading shipment telemetry…</p></div>
+      </section>
+      <section class="history">
+        <h2>Saved investigations</h2>
+        <div id="history" class="listing"></div>
+      </section>
+    </aside>
+    <div class="workspace">
+      <div class="page-heading">
+        <div><p class="context">Shipment data platform</p><h1>Incident investigator</h1></div>
+        <span class="guard">Read-only access</span>
+      </div>
+      <p id="notice" role="status" aria-live="polite"></p>
+      <div id="report">
+        <section class="empty panel">
+          <span class="empty-icon" aria-hidden="true">⌁</span>
+          <h2>Investigate a live signal</h2>
+          <p>Select a stream to check its freshness, trace the failure, and review the evidence.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
