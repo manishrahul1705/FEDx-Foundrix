@@ -53,7 +53,9 @@ function check(id, title, status, summary, details = []) {
 
 // ------------------------------------------------------------------ checks
 function chargeWeightCheck(heat, totalKg) {
-  if (!heat.charge.length || totalKg <= 0) return check('charge_weight', 'Charge weight', 'FAIL', 'The charge is empty');
+  if (!heat.charge.length || totalKg <= 0) {
+    return { ...check('charge_weight', 'Charge weight', 'FAIL', 'The charge is empty'), fact: 'empty_charge' };
+  }
   const diff = (totalKg - heat.targetKg) / heat.targetKg;
   if (Math.abs(diff) > settings.chargeWeightTolerance) {
     return check('charge_weight', 'Charge weight', 'WARN',
@@ -64,14 +66,14 @@ function chargeWeightCheck(heat, totalKg) {
 
 function lotStatusCheck(lines, totalKg) {
   const details = lines.map(({ lot, kg, lotId }) => {
-    if (!lot) return { lotId, status: 'FAIL', text: 'Lot not found' };
+    if (!lot) return { lotId, status: 'FAIL', fact: 'lot_missing', text: 'Lot not found' };
     const share = totalKg > 0 ? (kg / totalKg) * 100 : 0;
     const base = `${lot.lotId} (${lot.description}) — ${lot.status}`;
     if (lot.status === 'RELEASED') return { lotId, status: 'PASS', text: `${base}` };
     if (lot.status === 'RESTRICTED') {
       const max = lot.restriction?.maxSharePct ?? 100;
       return share > max
-        ? { lotId, status: 'FAIL', text: `${base}: ${round(share, 1)}% of charge exceeds the ${max}% limit (${lot.statusReason})` }
+        ? { lotId, status: 'FAIL', fact: 'restricted_share', actual: round(share, 1), limit: max, text: `${base}: ${round(share, 1)}% of charge exceeds the ${max}% limit (${lot.statusReason})` }
         : { lotId, status: 'WARN', text: `${base}: ${round(share, 1)}% of charge, limit ${max}% (${lot.statusReason})` };
     }
     const why = {
@@ -81,7 +83,7 @@ function lotStatusCheck(lines, totalKg) {
       REJECTED: 'rejected',
       CONSUMED: 'no stock left',
     }[lot.status] || lot.status;
-    return { lotId, status: 'FAIL', text: `${base}: ${why} — ${lot.statusReason}` };
+    return { lotId, status: 'FAIL', fact: 'lot_status', lotStatus: lot.status, text: `${base}: ${why} — ${lot.statusReason}` };
   });
   const st = worst(details.map((d) => d.status));
   const bad = details.filter((d) => d.status === 'FAIL').map((d) => d.lotId);
@@ -93,7 +95,7 @@ function stockCheck(lines) {
   const details = lines.filter((l) => l.lot).map(({ lot, kg }) => {
     const avail = store.availableKg(lot.lotId);
     return kg > avail
-      ? { lotId: lot.lotId, status: 'FAIL', text: `${lot.lotId}: need ${kg} kg, only ${avail} kg in stock` }
+      ? { lotId: lot.lotId, status: 'FAIL', fact: 'stock_shortage', actual: avail, limit: kg, text: `${lot.lotId}: need ${kg} kg, only ${avail} kg in stock` }
       : { lotId: lot.lotId, status: 'PASS', text: `${lot.lotId}: ${kg} kg of ${avail} kg available` };
   });
   const st = worst(details.map((d) => d.status));
@@ -105,11 +107,11 @@ function yardInspectionCheck(lines) {
   if (!scrap.length) return check('yard_inspection', 'Handheld XRF/LIBS inspection', 'SKIP', 'No scrap in this charge');
   const details = scrap.map(({ lot }) => {
     const s = store.sessions.list(lot.lotId)[0];
-    if (!s) return { lotId: lot.lotId, status: 'FAIL', text: `${lot.lotId}: never inspected with the handheld gun` };
+    if (!s) return { lotId: lot.lotId, status: 'FAIL', fact: 'inspection_missing', text: `${lot.lotId}: never inspected with the handheld gun` };
     const e = s.evidence;
     const text = `${lot.lotId}: ${s.device} ${s.sessionId}, ${e.reliable}/${e.piecesTested} reliable readings, Cu-high ${e.cuHigh}, stainless ${e.stainless}, alloy ${e.alloySteel} → ${s.decision.status}`;
     const status = s.decision.status === 'RELEASED' ? 'PASS' : s.decision.status === 'RESTRICTED' ? 'WARN' : 'FAIL';
-    return { lotId: lot.lotId, status, text };
+    return { lotId: lot.lotId, status, fact: 'inspection_result', sessionId: s.sessionId, text };
   });
   const st = worst(details.map((d) => d.status));
   const notDone = details.filter((d) => d.status === 'FAIL' && d.text.includes('never inspected')).map((d) => d.lotId);
@@ -128,7 +130,7 @@ function driCheck(lines) {
   if (!dri.length) return check('dri_quality', 'Sponge iron lab results', 'SKIP', 'No sponge iron in this charge');
   const details = dri.map(({ lot }) => {
     const qa = store.qa.list(lot.lotId).find((q) => q.status === 'APPROVED');
-    if (!qa) return { lotId: lot.lotId, status: 'FAIL', text: `${lot.lotId}: no approved lab result` };
+    if (!qa) return { lotId: lot.lotId, status: 'FAIL', fact: 'qa_missing', text: `${lot.lotId}: no approved lab result` };
     const ageDays = (Date.now() - new Date(qa.testedAt).getTime()) / 86400000;
     const base = `${lot.lotId}: ${qa.qaId} metallization ${qa.calculated.metallization}%, P ${qa.values.P}%, tested ${round(ageDays, 1)} d ago`;
     if (ageDays > settings.driMaxAgeDays) return { lotId: lot.lotId, status: 'WARN', text: `${base} — older than ${settings.driMaxAgeDays} days, re-oxidation risk: re-test` };
@@ -202,8 +204,8 @@ async function aiCheck(grade, pred) {
     const st = settings.aiRequired ? 'FAIL' : 'WARN';
     return {
       ai: null,
-      check: check('ai_assessment', 'AI off-spec risk', st,
-        `AI assessment unavailable (${reason}).${settings.aiRequired ? ' Fail-safe: furnace start stays locked until the AI service answers or an engineer overrides.' : ''}`),
+      check: { ...check('ai_assessment', 'AI off-spec risk', st,
+        `AI assessment unavailable (${reason}).${settings.aiRequired ? ' Fail-safe: furnace start stays locked until the AI service answers or an engineer overrides.' : ''}`), fact: 'dependency_unavailable' },
     };
   }
 
@@ -242,7 +244,8 @@ async function aiCheck(grade, pred) {
     st = 'WARN';
     summary += ` Alloy recommendation confidence is low (${pct(ai.correction.confidence)}).`;
   }
-  return { ai, check: check('ai_assessment', 'AI off-spec risk', st, summary, details) };
+  return { ai, check: { ...check('ai_assessment', 'AI off-spec risk', st, summary, details),
+    fact: 'risk_assessment', actual: after, limit: settings.aiHoldRisk } };
 }
 
 // ------------------------------------------------------------------ run
@@ -252,6 +255,7 @@ async function runGate(heatId, { by } = {}) {
   if (heat.status !== 'PLANNED') throw err(409, `Heat ${heatId} is ${heat.status}; the gate runs before melting`);
   const spec = specFor(heat.grade);
   if (!spec) throw err(400, `No specification for grade ${heat.grade}`);
+  const observedFingerprint = fingerprint(heat);
 
   const lines = heat.charge.map((l) => ({ lotId: l.lotId, kg: Number(l.kg), lot: store.getLot(l.lotId) }));
   const totalKg = lines.reduce((s, l) => s + l.kg, 0);
@@ -285,6 +289,9 @@ async function runGate(heatId, { by } = {}) {
   const warnings = checks.filter((c) => c.status === 'WARN').map((c) => c.summary);
 
   const now = new Date();
+  if (store.heats.get(heatId) !== heat || heat.status !== 'PLANNED' || fingerprint(heat) !== observedFingerprint) {
+    throw err(409, 'The heat or charge changed during the gate check. Run the check again.');
+  }
   const record = {
     gateId: `G-${heatId}-${heat.gateHistory.length + 1}`,
     heatId,
@@ -301,7 +308,7 @@ async function runGate(heatId, { by } = {}) {
     prediction,
     ai,
     suggestedAdditions,
-    fingerprint: fingerprint(heat),
+    fingerprint: observedFingerprint,
     validUntil: new Date(now.getTime() + settings.gateValidityMinutes * 60000),
   };
   // Energy this charge will need (and what a HOLD saves) — shown with the decision.
