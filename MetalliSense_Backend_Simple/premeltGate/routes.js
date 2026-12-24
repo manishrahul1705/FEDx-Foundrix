@@ -10,6 +10,7 @@ const gunService = require('./gunService');
 const { ingestCsv } = require('./gunIngest');
 const { simulateSession, toCsv, SCENARIOS } = require('./gunSimulator');
 const gate = require('./gateEngine');
+const { investigateHeat } = require('./incidentInvestigation');
 const config = require('./config');
 const { lotChemistry } = require('./chemistry');
 const scorecard = require('./supplierScorecard');
@@ -259,6 +260,12 @@ router.post('/heats', wrap((req) => {
   });
   store.log('HEAT_PLANNED', heat.heatId, heat.plannedBy, `${heat.grade}, ${heat.targetKg} kg`);
   return heatView(heat);
+}));
+router.get('/heats/:heatId/investigation', wrap((req, res) => {
+  const heat = store.heats.get(req.params.heatId);
+  if (!heat) throw bad(404, 'Heat not found');
+  res.set('Cache-Control', 'no-store');
+  return investigateHeat(heat, { stale: !!heat.gate && heat.gate.fingerprint !== gate.fingerprint(heat) });
 }));
 router.get('/heats/:heatId', wrap((req) => {
   const h = store.heats.get(req.params.heatId);
