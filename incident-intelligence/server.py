@@ -9,12 +9,14 @@ from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
+from time import monotonic
 from urllib.parse import urlsplit
 
 from investigator import EvidenceReader, Planner, investigate, now_iso
 
 
 ROOT = Path(__file__).resolve().parent
+MAX_REQUEST_BODY = 16_384
 PROPOSALS = {
     "schema": [
         "Verify the incoming contract and units, then update the deployed transform's input mapping.",
@@ -304,14 +306,38 @@ class Handler(BaseHTTPRequestHandler):
             raise RequestError(415, "Use application/json for this request.")
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if not 0 < length <= 16384:
-                raise RequestError(413 if length > 16384 else 422, "Request size is invalid.")
-            body = json.loads(self.rfile.read(length))
+            if not 0 < length <= MAX_REQUEST_BODY:
+                raise RequestError(413 if length > MAX_REQUEST_BODY else 422, "Request size is invalid.")
+            raw = self.rfile.read(length)
+            self.body_read = True
+            body = json.loads(raw)
         except (ValueError, RecursionError):
             raise RequestError(422, "A valid JSON object is required.") from None
         if not isinstance(body, dict):
             raise RequestError(422, "A valid JSON object is required.")
         return body
+
+    def discard_rejected_body(self):
+        # A client may still be sending its body when we report a header-level error.
+        # Closing with unread bytes can reset the connection before it receives the response.
+        if self.body_read or self.headers.get("Transfer-Encoding") or self.headers.get("Expect"):
+            return
+        try:
+            remaining = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            return
+        if not 0 < remaining <= MAX_REQUEST_BODY:
+            return
+        deadline = monotonic() + 0.25
+        while remaining:
+            timeout = deadline - monotonic()
+            if timeout <= 0:
+                break
+            self.connection.settimeout(timeout)
+            chunk = self.rfile.read1(remaining)
+            if not chunk:
+                break
+            remaining -= len(chunk)
 
     def dispatch(self):
         method = "GET" if self.command == "HEAD" else self.command
@@ -358,13 +384,16 @@ class Handler(BaseHTTPRequestHandler):
             raise RequestError(404, "Route was not found.")
 
     def handle_request(self):
+        self.body_read = False
         try:
-            self.dispatch()
-        except RequestError as exc:
-            self.send_json({"detail": str(exc)}, exc.status)
-        except sqlite3.Error:
-            self.send_json({"detail": "The local review store is unavailable."}, 503)
-        except (BrokenPipeError, ConnectionResetError, TimeoutError):
+            try:
+                self.dispatch()
+            except RequestError as exc:
+                self.send_json({"detail": str(exc)}, exc.status)
+                self.discard_rejected_body()
+            except sqlite3.Error:
+                self.send_json({"detail": "The local review store is unavailable."}, 503)
+        except (ConnectionError, TimeoutError):
             self.close_connection = True
 
     do_GET = do_HEAD = do_POST = do_PUT = do_DELETE = do_PATCH = do_OPTIONS = handle_request

@@ -456,7 +456,10 @@ class WorkflowTests(unittest.TestCase):
     def test_http_write_requests_validate_origin_body_type_and_unicode(self):
         path = "/api/incidents"
         body = {"signal_id": self.signals[0]["id"]}
-        self.assertEqual(self.client.request("POST", path, body, {"Origin": "https://example.invalid"}).status_code, 403)
+        for _ in range(20):
+            response = self.client.request("POST", path, body, {"Origin": "https://example.invalid"})
+            self.assertEqual(response.status_code, 403)
+        self.assertEqual(self.client.get(path).json()["incidents"], [])
         self.assertEqual(self.client.request("GET", "/api/signals", headers={"Host": "example.invalid"}).status_code, 400)
         self.assertEqual(self.client.request("POST", path, body, {"Content-Type": "text/plain"}).status_code, 415)
         self.assertEqual(self.client.post(path, {"signal_id": True}).status_code, 422)

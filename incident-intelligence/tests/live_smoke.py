@@ -1,5 +1,6 @@
 """Exercise the real launcher, HTTP source, pipeline, and dashboard API."""
 
+import argparse
 import json
 import os
 import signal
@@ -13,7 +14,43 @@ from urllib.error import URLError
 from urllib.request import ProxyHandler, Request, build_opener
 
 
+def check_report(reading, report, expected_cause):
+    stream, signal_id = reading["stream"], reading["id"]
+    expected_classification = "false_alarm" if stream == "na-dispatch" else "incident"
+    if (report["classification"], report["cause"]) != (expected_classification, expected_cause):
+        raise RuntimeError(f"{stream}: unexpected classification or diagnosis: {report['title']}")
+    if (report["signal"]["stream"], report["signal"]["id"]) != (stream, signal_id):
+        raise RuntimeError(f"{stream}: report refers to a different signal")
+
+    steps = report["trace"]
+    if (not steps or report["usage"]["tool_calls"] != len(steps) or any(
+        (step["scope"]["stream"], step["scope"]["signal_id"]) != (stream, signal_id) for step in steps
+    )):
+        raise RuntimeError(f"{stream}: investigation trace is missing or out of scope")
+
+    retrieved = {item["id"] for item in report["evidence"]}
+    traced = {ref for step in steps for ref in step["evidence_ids"]}
+    claims = report["causal_chain"] + report["alternatives"]
+    cited = list(dict.fromkeys(ref for claim in claims for ref in claim["evidence_ids"]))
+    if not cited or any(not claim["evidence_ids"] for claim in claims) or not set(cited).issubset(retrieved & traced):
+        raise RuntimeError(f"{stream}: unsupported or missing evidence references")
+    if stream == "express-dispatch" and (report["confidence"] != "low" or not report["gaps"]):
+        raise RuntimeError(f"{stream}: missing evidence should leave the diagnosis open")
+    if stream == "eu-dispatch":
+        baseline = next((step for step in steps if step["tool"] == "read_baseline"), None)
+        if not baseline or baseline["status"] != "ok" or len(baseline["evidence_ids"]) != 3 or not any(
+            "source contract dropped parcel_weight" in claim["statement"]
+            and set(baseline["evidence_ids"]) <= set(claim["evidence_ids"])
+            and len(claim["evidence_ids"]) == 5 for claim in claims
+        ):
+            raise RuntimeError(f"{stream}: schema diagnosis is missing its last successful run")
+    return cited
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--round1", action="store_true", help="Run diagnosis and evidence checks without recording review decisions.")
+    args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     with socket.socket() as reservation:
         reservation.bind(("127.0.0.1", 0))
@@ -43,6 +80,8 @@ def main():
         command = [sys.executable, "run.py", "--port", str(port), "--data-dir", runtime]
         options = {"cwd": root,
                    "creationflags": subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == "win32" else 0}
+        if args.round1:
+            options["env"] = {name: value for name, value in os.environ.items() if name.upper() != "GROQ_API_KEY"}
         process = subprocess.Popen(command, **options)
         try:
             deadline = time.monotonic() + 45
@@ -67,21 +106,22 @@ def main():
             }
             assert b"Dispatch Trace" in get("/")
             assert b"refreshSignals" in get("/assets/app.js")
-            duplicate = subprocess.run(command, **options, capture_output=True, timeout=10)
-            assert duplicate.returncode != 0
-            assert b"already running with this data directory" in duplicate.stderr, duplicate.stderr
+            if not args.round1:
+                duplicate = subprocess.run(command, **options, capture_output=True, timeout=10)
+                assert duplicate.returncode != 0
+                assert b"already running with this data directory" in duplicate.stderr, duplicate.stderr
             review_path = None
             for reading in signals:
+                stream = reading["stream"]
                 report = json.loads(get("/api/incidents", {"signal_id": reading["id"]}))
-                assert report["cause"] == expected[reading["stream"]], report
-                if reading["stream"] == "na-dispatch":
-                    assert report["classification"] == "false_alarm"
-                if reading["stream"] == "express-dispatch":
-                    assert report["classification"] == "incident" and report["gaps"]
-                if reading["stream"] == "eu-dispatch":
-                    trigger = next((claim for claim in report["causal_chain"]
-                                    if "source contract dropped parcel_weight" in claim["statement"]), None)
-                    assert trigger and len(trigger["evidence_ids"]) == 5, report
+                citations = check_report(reading, report, expected[stream])
+                if args.round1:
+                    classification = report["classification"].replace("_", " ")
+                    print(f"{stream} | {classification} | {report['title']} | "
+                          f"confidence {report['confidence']} | evidence {', '.join(citations)}", flush=True)
+                    if report["gaps"]:
+                        print(f"  Evidence gaps: {' '.join(report['gaps'])}", flush=True)
+                elif stream == "eu-dispatch":
                     base = f"/api/incidents/{reading['id']}"
                     review_path = base
                     if sample_dir := os.environ.get("DISPATCH_SAMPLE_DIR"):
@@ -93,6 +133,9 @@ def main():
                     assert decision["review"]["state"] == "approved"
                     assert b"Execution is outside this workflow." in get(f"{base}/export/md")
                     assert json.loads(get(f"{base}/export/json"))["review"]["state"] == "approved"
+            if args.round1:
+                print("Round 1 passed: six live outcomes and their evidence were verified.")
+                return
             print("Live smoke passed for all six streams, approval, and both export formats.")
             if os.environ.get("DISPATCH_BROWSER_CHECK"):
                 subprocess.run(
