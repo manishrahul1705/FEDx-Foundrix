@@ -18,13 +18,15 @@ to collect readings. Select a stream to investigate it.
 
 | Stream | What to check |
 | --- | --- |
-| eu-dispatch | The source payload changed and the deployed transform still requires the old field. |
+| eu-dispatch | Compare the incident with the last successful run. The source dropped a field the unchanged transform still requires. |
 | apac-dispatch | The shipment source returned HTTP 429 and the transform received no input. |
 | express-dispatch | Late reporting is confirmed, but missing contract and deployment records leave the cause open. |
 
 Open the evidence links in the diagnosis to see the records behind each claim.
-The investigation trace shows the reads in order. The dossier can be downloaded
-as JSON or Markdown.
+For a contract mismatch, the investigator compares the source and transform
+with the last successful run. If the records cannot isolate which side changed,
+the diagnosis identifies the mismatch and leaves its trigger open. The dossier
+and investigation trace can be downloaded as JSON or Markdown.
 
 ## Verify
 
@@ -34,5 +36,6 @@ python -m unittest discover -s tests -v
 python tests/live_smoke.py
 ~~~
 
-The release passed 25 regression tests, six live scenarios, and desktop and
-mobile browser checks in a fresh Windows environment.
+The test suite covers source and transform changes, conflicting changes, missing
+evidence, and recovery after an upstream interruption. The live smoke test
+exercises six scenarios and verifies that saved investigations survive a restart.
