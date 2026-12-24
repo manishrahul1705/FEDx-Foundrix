@@ -30,6 +30,17 @@ and investigation trace can be downloaded as JSON or Markdown.
 
 ## Verify
 
+From the repository root, run the Round 1 check:
+
+~~~powershell
+python incident-intelligence/tests/live_smoke.py --round1
+~~~
+
+It starts a fresh local pipeline, checks six live signals, and prints each
+diagnosis with its confidence, evidence IDs, and any evidence gaps.
+
+For the full regression and restart checks:
+
 ~~~powershell
 cd incident-intelligence
 python -m unittest discover -s tests -v
