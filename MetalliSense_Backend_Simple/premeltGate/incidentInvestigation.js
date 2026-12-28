@@ -7,6 +7,7 @@ const BLOCKERS = {
   lot_status: ['Material release', 'The lot was ineligible for charging at the recorded gate check.'],
   stock_shortage: ['Inventory', 'The requested mass exceeded the available stock.'],
   inspection_missing: ['Yard inspection', 'The gate found no handheld inspection for a required lot.'],
+  inspection_incomplete: ['Yard inspection', 'The recorded handheld inspection lacked a usable screening result.'],
   inspection_result: ['Yard inspection', 'The recorded handheld inspection blocked the lot.'],
   qa_missing: ['Lab quality', 'The gate found no approved lab result for a required lot.'],
   dependency_unavailable: ['Service dependency', 'The configured risk assessment dependency did not return a usable result.'],
@@ -18,7 +19,7 @@ const CHECKS = Object.freeze({
   charge_weight: ['empty_charge'],
   lot_status: ['lot_missing', 'lot_status', 'restricted_share'],
   stock: ['stock_shortage'],
-  yard_inspection: ['inspection_missing', 'inspection_result'],
+  yard_inspection: ['inspection_missing', 'inspection_incomplete', 'inspection_result'],
   dri_quality: ['qa_missing'],
   spec_prediction: ['chemistry'],
   residuals: ['chemistry'],
@@ -64,6 +65,7 @@ function investigateHeat(heat, { stale = false, now = Date.now(), readers = sour
   const causes = [];
   const gaps = [];
   const hypotheses = [];
+  const conflicts = [];
   const domains = new Set();
   const gate = heat.gate;
   const heatId = heat.heatId;
@@ -74,7 +76,7 @@ function investigateHeat(heat, { stale = false, now = Date.now(), readers = sour
     return id;
   };
   const finish = (classification, severity, confidence) => ({
-    signal, classification, severity, confidence, domains: [...domains], causes, hypotheses, gaps, evidence, trace,
+    signal, classification, severity, confidence, domains: [...domains], causes, hypotheses, conflicts, gaps, evidence, trace,
     timeline: evidence.filter(item => Number.isFinite(time(item.at))).map(({ id, source, at }) => ({ evidenceId: id, source, at }))
       .sort((a, b) => time(a.at) - time(b.at)),
     usage: { strategy: 'bounded evidence-driven investigation', externalCalls: 0, modelTokens: 0, evidenceReads: trace.length },
@@ -88,7 +90,7 @@ function investigateHeat(heat, { stale = false, now = Date.now(), readers = sour
   trace.push({ read: 'gate', status: 'ok', evidenceIds: [gateRef] });
   const validUntil = new Date(gate.validUntil).getTime();
   if (stale || !Number.isFinite(validUntil) || validUntil <= now || heat.status !== 'PLANNED') {
-    gaps.push('The gate result is historical or no longer matches the current charge.');
+    gaps.push('The gate result is historical or no longer matches the current charge, lots, or gate rules.');
     return finish('insufficient_evidence', 'unknown', 'low');
   }
   if (!['HOLD', 'WARN', 'GO'].includes(gate.decision)) {
@@ -119,14 +121,23 @@ function investigateHeat(heat, { stale = false, now = Date.now(), readers = sour
         domains.add(causeDomain);
         causes.push({ domain: causeDomain, statement: summary, evidenceIds: refs });
       };
-      for (const reader of readers) reader({ finding, gate, detail, baseline: evidenceIds, cause,
-        hypothesis: (statement, result, refs) => hypotheses.push({ statement, result, evidenceIds: refs }),
-        read: (source, data, at) => {
-          const ref = record(source, data, at);
-          trace.push({ read: source, status: 'ok', evidenceIds: [ref] });
-          return ref;
-        },
-      });
+      for (const reader of readers) {
+        try {
+          reader({ finding, gate, detail, baseline: evidenceIds, cause,
+            hypothesis: (statement, result, refs) => hypotheses.push({ statement, result, evidenceIds: refs }),
+            conflict: (statement, refs) => conflicts.push({ statement, evidenceIds: refs }),
+            gap: statement => { if (!gaps.includes(statement)) gaps.push(statement); },
+            read: (source, data, at) => {
+              const ref = record(source, data, at);
+              trace.push({ read: source, status: 'ok', evidenceIds: [ref] });
+              return ref;
+            },
+          });
+        } catch {
+          unresolvedChecks.add(checkId);
+          trace.push({ read: `${checkId}/source`, status: 'unavailable', evidenceIds: [id] });
+        }
+      }
       if (finding.element) {
         const contributors = gate.prediction?.sources?.[finding.element] || [];
         const lots = contributors.slice(0, 5).filter(lot =>
@@ -152,8 +163,9 @@ function investigateHeat(heat, { stale = false, now = Date.now(), readers = sour
     gaps.push('Dependency availability explains the failed check. Its internal failure reason requires service telemetry.');
   }
   for (const id of unresolvedChecks) gaps.push(`Additional structured evidence is needed for ${id}.`);
+  if (conflicts.length) gaps.push('Resolve conflicting source evidence before proposing a charge change.');
   if (!causes.length) gaps.push('The gate recorded a HOLD, but available evidence does not establish its causes.');
-  return finish('incident', 'high', !causes.length ? 'low' : unresolvedChecks.size ? 'moderate' : 'high');
+  return finish('incident', 'high', !causes.length ? 'low' : conflicts.length || unresolvedChecks.size ? 'moderate' : 'high');
 }
 
 module.exports = { investigateHeat };

@@ -8,15 +8,12 @@ const MAX_PACKAGES = 250;
 const MAX_TEMPLATES = 12;
 const MAX_SUBSTITUTIONS = 12;
 const MAX_LINES = 50;
-const needsEvidence = new Set(['inspection_missing', 'qa_missing', 'dependency_unavailable', 'risk_assessment']);
+const needsEvidence = new Set(['inspection_missing', 'inspection_incomplete', 'qa_missing', 'dependency_unavailable', 'risk_assessment']);
 const error = (status, message) => Object.assign(new Error(message), { status });
 store.onSeed(() => packages.clear());
 
 function investigationFor(heat) {
-  const recorded = heat.gate;
-  return investigateHeat(heat, { stale: !!recorded && (
-    recorded.fingerprint !== gate.fingerprint(heat) || recorded.rulesFingerprint !== gate.rulesFingerprint(heat.grade)
-  ) });
+  return investigateHeat(heat, { stale: gate.gateEvidenceIsStale(heat) });
 }
 
 function scaleCharge(template, targetKg) {
@@ -98,8 +95,9 @@ function propose(heat, diagnosis) {
       risk: 'An apparent recovery can hide repeated failures or invalid risk values.',
       validation: 'Replay a synthetic request in staging and confirm the expected schema, bounded risk values, and stable latency.',
       rollback: 'Discard the staged candidate and retain the current fail-safe HOLD.' });
-    if (!actions.length) actions.push({ owner: 'Foundry data owner', evidenceIds: diagnosis.causes.flatMap(item => item.evidenceIds),
-      recommendation: 'Collect the missing source records identified by the diagnosis and request a fresh gate result.',
+    if (!actions.length) actions.push({ owner: 'Foundry data owner',
+      evidenceIds: [...new Set([...diagnosis.conflicts, ...diagnosis.causes].flatMap(item => item.evidenceIds))],
+      recommendation: 'Reconcile the source evidence identified by the diagnosis and request a fresh gate result.',
       impact: 'Re-establishes whether the current charge can be reviewed.', risk: 'The source evidence may remain incomplete.',
       validation: 'Confirm each missing record and its association with the affected heat or lot.', rollback: 'Keep the existing HOLD.' });
     return { evaluated: 0, draft: null, actions, reason: 'Resolve the missing evidence or failed assessment before proposing a charge revision.' };
@@ -162,7 +160,8 @@ function create(heatId) {
   if (!heat) throw error(404, 'Heat not found');
   const diagnosis = investigationFor(heat);
   if (diagnosis.classification !== 'incident') throw error(409, 'A current HOLD is required to create an approval package');
-  const existing = [...packages.values()].find(record => record.heatId === heatId && isCurrent(record));
+  const existing = [...packages.values()].find(record => record.heatId === heatId && isCurrent(record) &&
+    record.diagnosis.confidence === diagnosis.confidence && record.diagnosis.conflicts.length === diagnosis.conflicts.length);
   if (existing) return view(existing);
   if (packages.size >= MAX_PACKAGES) {
     const inactive = [...packages.values()].find(record => !isCurrent(record));
@@ -217,7 +216,9 @@ function decide(heatId, packageId, body = {}) {
   if (!isCurrent(record)) throw error(409, 'The package is stale. Run a fresh gate check and regenerate it.');
   if (record.approval.decision) throw error(409, 'The human decision is already recorded');
   const draft = record.recommendation.draft;
-  if (action === 'approve' && (!draft || preview(store.heats.get(heatId), draft.charge).status !== 'LOCAL_CHECKS_PASSED')) {
+  const heat = store.heats.get(heatId);
+  if (action === 'approve' && (!draft || investigationFor(heat).confidence !== 'high' ||
+      preview(heat, draft.charge).status !== 'LOCAL_CHECKS_PASSED')) {
     throw error(409, 'Approval requires a current draft that passes all local checks');
   }
   const at = new Date().toISOString();
@@ -260,6 +261,8 @@ function renderReport(record) {
     '', '## Human review', '', 'Execution permission: none. Reviewer identity: self-attested for the local demo.',
     ...(approval.decision ? bullets([`${approval.decision.at} | ${approval.decision.reviewerRef} | ${approval.decision.action} | reason recorded privately`]) : []),
     '', '## Hypotheses tested', '', ...bullets(diagnosis.hypotheses.map(item => `${item.result}: ${item.statement} (${item.evidenceIds.join(', ')})`)),
+    ...(diagnosis.conflicts.length ? ['', '## Conflicting evidence', '',
+      ...bullets(diagnosis.conflicts.map(item => `${item.statement} (${item.evidenceIds.join(', ')})`))] : []),
     '', '## Timeline', '', ...bullets(diagnosis.timeline.map(item => `${new Date(item.at).toISOString()} | ${item.evidenceId} | ${item.source}`)),
     '', '## Trace and usage', '', ...bullets(diagnosis.trace.map(step => `${step.read}: ${step.status} (${step.evidenceIds.join(', ')})`)),
     ...bullets(record.trace.map(entry => `${entry.at} | ${entry.event} | ${entry.state ?? entry.result ?? entry.gateId}`)),

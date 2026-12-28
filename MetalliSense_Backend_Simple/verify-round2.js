@@ -13,8 +13,31 @@ async function listen(server) {
   return `http://127.0.0.1:${server.address().port}`;
 }
 
-async function liveDemo(request) {
-  const heat = '/heats/H-1053';
+async function inspectionScenario(request) {
+  const heat = await request('/heats', { body: {
+    grade: 'SG-IRON', targetKg: 1000, charge: [{ lotId: 'SCR-0913', kg: 1000 }],
+  } });
+  await request('/gun/ingest-csv', { body: { lotId: 'SCR-0913', csv: 'lot_id,device_id\nSCR-0913,"private upload text' }, status: 400 });
+  return `/heats/${heat.heatId}`;
+}
+
+async function inventoryScenario(request) {
+  const template = await request('/heats/H-1051');
+  const pig = template.charge.find(line => line.lotId.startsWith('PIG-'));
+  const source = await request(`/lots/${pig.lotId}`);
+  const lot = await request('/lots', { body: { materialType: 'PIG_IRON', receivedKg: pig.kg + 100, declared: source.lot.declared } });
+  const heat = await request('/heats', { body: {
+    grade: template.grade, targetKg: template.targetKg,
+    charge: template.charge.map(line => line === pig ? { lotId: lot.lotId, kg: line.kg } : line),
+  } });
+  await request(`/lots/${lot.lotId}/adjust`, { body: { kg: -140, by: 'Demo stock clerk', reason: 'Private stock adjustment note' } });
+  return `/heats/${heat.heatId}`;
+}
+
+async function liveDemo(request, scenario) {
+  const scenarios = { charge: async () => '/heats/H-1053', inspection: inspectionScenario, inventory: inventoryScenario };
+  if (!Object.hasOwn(scenarios, scenario)) throw new Error('Choose a demo scenario: charge, inspection, or inventory');
+  const heat = await scenarios[scenario](request);
   await request(`${heat}/gate-check`, { body: { by: 'demo fixture' } });
   const pack = await request(`${heat}/remediation`, { body: {} });
   const url = `${heat}/remediation/${pack.packageId}`;
@@ -28,9 +51,10 @@ async function liveDemo(request) {
   };
   try {
     console.log('The workflow is paused at human review. Press Enter to leave the package pending.');
-    const action = (await ask('Decision (approve, reject, return): ')).trim().toLowerCase();
+    const allowed = pack.recommendation.draft ? ['approve', 'reject', 'return'] : ['reject', 'return'];
+    const action = (await ask(`Decision (${allowed.join(', ')}): `)).trim().toLowerCase();
     if (!action) return;
-    if (!['approve', 'reject', 'return'].includes(action)) throw new Error('Choose approve, reject or return');
+    if (!allowed.includes(action)) throw new Error(`Choose ${allowed.join(' or ')}`);
     const reviewer = await ask('Reviewer name: ');
     const reason = await ask('Decision reason: ');
     const result = await request(`${url}/decision`, { body: { action, reviewer, reason } });
@@ -77,7 +101,8 @@ async function main() {
       return payload.data ?? payload;
     }
 
-    if (process.argv.includes('--demo')) return await liveDemo(request);
+    const demo = process.argv.find(argument => argument === '--demo' || argument.startsWith('--demo='));
+    if (demo) return await liveDemo(request, demo.includes('=') ? demo.split('=')[1] : 'charge');
 
     const destination = process.argv.find(argument => argument.startsWith('--export='))?.slice('--export='.length);
     const examples = [];
@@ -145,17 +170,13 @@ async function main() {
     await request('/config', { method: 'PATCH', body: customConfig });
     await request(`${reviews}/${changedRules.packageId}/decision`, { body: review, status: 409 });
     await request(reviews, { body: {}, status: 409 });
+    assert.equal((await request(`${held}/investigation`)).classification, 'insufficient_evidence');
     await request('/config', { method: 'PATCH', body: { sigmaBand: 2 } });
     store.heats.get('H-1053').gate.validUntil = new Date(0);
     await request(`${reviews}/${changedRules.packageId}/decision`, { body: review, status: 409 });
     console.log('PASS: stock, charge, rules and expiry changes invalidate pre-existing reviews.');
 
-    const inspection = await request('/heats', { body: {
-      grade: 'SG-IRON', targetKg: 1000, charge: [{ lotId: 'SCR-0913', kg: 1000 }],
-    } });
-    const inspectionUrl = `/heats/${inspection.heatId}`;
-    const malformed = 'lot_id,device_id\nSCR-0913,"private upload text';
-    await request('/gun/ingest-csv', { body: { lotId: 'SCR-0913', csv: malformed }, status: 400 });
+    const inspectionUrl = await inspectionScenario(request);
     assert.equal((await request(`${inspectionUrl}/gate-check`, { body: {} })).decision, 'HOLD');
     const inspectionBefore = JSON.stringify(store.snapshot());
     const withGap = await request(`${inspectionUrl}/remediation`, { body: {} });
@@ -175,7 +196,62 @@ async function main() {
     assert.equal((await request(gapDecision, { body: { ...review, action: 'return' } })).approval.state, 'RETURNED');
     await capture('inspection-upload', `${inspectionUrl}/remediation/${withGap.packageId}`);
     assert.equal(JSON.stringify(store.snapshot()), inspectionBefore, 'Inspection review changed foundry state');
+    const inspectionState = structuredClone(store.snapshot());
+    try {
+      const inspectionRecord = store.heats.get(inspectionUrl.split('/').at(-1)).gate;
+      const inspectionCheck = inspectionRecord.checks.find(check => check.id === 'yard_inspection').details[0];
+      const priorTime = new Date(inspectionCheck.checkedAt.getTime() - 1);
+      const lateTime = new Date(inspectionCheck.checkedAt.getTime() + 1);
+      // Inject source records to test reconciliation without mutating the original gate.
+      const session = { sessionId: 'GUN-99999', lotId: inspectionCheck.lotId, startedAt: priorTime };
+      store.sessions.add({ ...session, ingestedAt: lateTime });
+      const afterRead = await request(`${inspectionUrl}/investigation`);
+      assert.equal(afterRead.conflicts.length, 0);
+      store.sessions.add({ ...session, ingestedAt: priorTime });
+      const withConflict = await request(`${inspectionUrl}/investigation`);
+      assert.equal(withConflict.confidence, 'moderate');
+      assert(withConflict.conflicts.some(item => item.evidenceIds.length > 1));
+      assert(!withConflict.causes.some(item => item.domain === 'Inspection ingestion'));
+      assert.equal((await request(`${inspectionUrl}/gate-check`, { body: {} })).decision, 'HOLD');
+      const incomplete = await request(`${inspectionUrl}/remediation`, { body: {} });
+      assert(incomplete.diagnosis.evidence.some(item => item.data.kind === 'inspection_incomplete'));
+      assert.equal(incomplete.approval.state, 'NEEDS_EVIDENCE');
+    } finally {
+      store.restore(inspectionState);
+    }
     console.log('PASS: malformed inspection upload is linked to a missing inspection; approval is refused.');
+
+    const inventoryUrl = await inventoryScenario(request);
+    assert.equal((await request(`${inventoryUrl}/gate-check`, { body: {} })).decision, 'HOLD');
+    const stockSnapshot = JSON.stringify(store.snapshot());
+    const stockPack = await request(`${inventoryUrl}/remediation`, { body: {} });
+    const movement = stockPack.diagnosis.evidence.find(item => item.data.kind === 'stock_threshold_crossing');
+    assert.equal(movement.data.type, 'ADJUST');
+    assert.equal(movement.data.changeKg, -140);
+    assert(movement.data.beforeKg >= movement.data.requiredKg && movement.data.afterKg < movement.data.requiredKg);
+    assert(stockPack.diagnosis.causes.some(item => item.domain === 'Stock movement' && item.evidenceIds.includes(movement.id)));
+    assert(!JSON.stringify(stockPack).includes('Private stock adjustment note'));
+    assert.equal(JSON.stringify(store.snapshot()), stockSnapshot, 'Inventory review changed foundry state');
+    await capture('inventory-shortage', `${inventoryUrl}/remediation/${stockPack.packageId}`);
+    assert.equal(stockPack.approval.state, 'PENDING_REVIEW');
+    const inventoryGate = store.heats.get(inventoryUrl.split('/').at(-1)).gate;
+    const movements = store.snapshot().movements;
+    const lotId = movement.data.lotId;
+    // Preserve the current balance while simulating a backfilled journal discrepancy.
+    movements.push({ lotId, type: 'ADJUST', kg: 10, at: new Date(inventoryGate.at.getTime() - 1) },
+      { lotId, type: 'ADJUST', kg: -10, at: new Date(inventoryGate.at.getTime() + 1) });
+    try {
+      const stockConflict = await request(`${inventoryUrl}/investigation`);
+      assert.equal(stockConflict.confidence, 'moderate');
+      assert(stockConflict.conflicts.some(item => item.statement.includes('movement history')));
+      await request(`${inventoryUrl}/remediation/${stockPack.packageId}/decision`, { body: review, status: 409 });
+      const withheld = await request(`${inventoryUrl}/remediation`, { body: {} });
+      assert.notEqual(withheld.packageId, stockPack.packageId);
+      assert.equal(withheld.approval.state, 'NEEDS_EVIDENCE');
+    } finally {
+      movements.splice(-2);
+    }
+    console.log('PASS: new inventory incident reconstructed from a ledger threshold crossing without exposing notes.');
 
     assert.equal((await request('/heats/H-1051/gate-check', { body: {} })).decision, 'GO');
     await request('/heats/H-1051/remediation', { body: {}, status: 409 });

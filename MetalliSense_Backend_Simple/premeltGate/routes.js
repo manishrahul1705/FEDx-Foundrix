@@ -287,7 +287,7 @@ router.get('/heats/:heatId/investigation', wrap((req, res) => {
   const heat = store.heats.get(req.params.heatId);
   if (!heat) throw bad(404, 'Heat not found');
   res.set('Cache-Control', 'no-store');
-  return investigateHeat(heat, { stale: !!heat.gate && heat.gate.fingerprint !== gate.fingerprint(heat) });
+  return investigateHeat(heat, { stale: gate.gateEvidenceIsStale(heat) });
 }));
 router.use('/heats/:heatId/remediation', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 router.post('/heats/:heatId/remediation', wrap((req) => remediation.create(req.params.heatId)));

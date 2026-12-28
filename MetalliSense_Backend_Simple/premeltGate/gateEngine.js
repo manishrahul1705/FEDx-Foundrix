@@ -52,6 +52,11 @@ function rulesFingerprint(grade) {
   return crypto.createHash('sha256').update(JSON.stringify(rules)).digest('hex');
 }
 
+function gateEvidenceIsStale(heat) {
+  return !!heat.gate && (heat.gate.fingerprint !== fingerprint(heat) ||
+    heat.gate.rulesFingerprint !== rulesFingerprint(heat.grade));
+}
+
 function check(id, title, status, summary, details = []) {
   return { id, title, status, summary, details };
 }
@@ -111,21 +116,27 @@ function yardInspectionCheck(lines) {
   const scrap = lines.filter((l) => l.lot && SCRAP.includes(l.lot.materialType));
   if (!scrap.length) return check('yard_inspection', 'Handheld XRF/LIBS inspection', 'SKIP', 'No scrap in this charge');
   const details = scrap.map(({ lot }) => {
+    const checkedAt = new Date();
     const s = store.sessions.list(lot.lotId)[0];
     if (!s) {
       const attempt = store.audit().find((event) => event.type === 'GUN_IMPORT_REJECTED' && event.ref === lot.lotId);
-      return { lotId: lot.lotId, status: 'FAIL', fact: 'inspection_missing',
+      return { lotId: lot.lotId, status: 'FAIL', fact: 'inspection_missing', checkedAt,
         importFailure: attempt && { at: attempt.at, code: attempt.detail },
         text: `${lot.lotId}: never inspected with the handheld gun` };
     }
     const e = s.evidence;
+    if (!e || !['reliable', 'piecesTested', 'cuHigh', 'stainless', 'alloySteel'].every(key => Number.isFinite(e[key])) ||
+      !['RELEASED', 'RESTRICTED', 'QUARANTINED', 'REJECTED', 'AWAITING_QA'].includes(s.decision?.status)) {
+      return { lotId: lot.lotId, status: 'FAIL', fact: 'inspection_incomplete', sessionId: s.sessionId,
+        text: `${lot.lotId}: recorded handheld inspection has incomplete screening evidence` };
+    }
     const text = `${lot.lotId}: ${s.device} ${s.sessionId}, ${e.reliable}/${e.piecesTested} reliable readings, Cu-high ${e.cuHigh}, stainless ${e.stainless}, alloy ${e.alloySteel} → ${s.decision.status}`;
     const status = s.decision.status === 'RELEASED' ? 'PASS' : s.decision.status === 'RESTRICTED' ? 'WARN' : 'FAIL';
     return { lotId: lot.lotId, status, fact: 'inspection_result', sessionId: s.sessionId, text };
   });
   const st = worst(details.map((d) => d.status));
-  const notDone = details.filter((d) => d.status === 'FAIL' && d.text.includes('never inspected')).map((d) => d.lotId);
-  const failed = details.filter((d) => d.status === 'FAIL' && !d.text.includes('never inspected')).map((d) => d.lotId);
+  const notDone = details.filter((d) => d.fact === 'inspection_missing').map((d) => d.lotId);
+  const failed = details.filter((d) => d.status === 'FAIL' && d.fact !== 'inspection_missing').map((d) => d.lotId);
   const flagged = details.filter((d) => d.status === 'WARN').map((d) => d.lotId);
   const parts = [];
   if (notDone.length) parts.push(`not inspected: ${notDone.join(', ')}`);
@@ -400,4 +411,4 @@ function startMelting(heatId, { operator, acknowledgeWarnings, override } = {}) 
   return heat;
 }
 
-module.exports = { runGate, startMelting, specFor, fingerprint, rulesFingerprint, evaluateCharge };
+module.exports = { runGate, startMelting, specFor, fingerprint, rulesFingerprint, evaluateCharge, gateEvidenceIsStale };
