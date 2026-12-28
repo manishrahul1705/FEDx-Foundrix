@@ -219,13 +219,25 @@ async function aiCheck(grade, pred) {
   const startedAt = new Date();
   const receipt = (outcome, status) => ({ startedAt, endedAt: new Date(), outcome, ...(status ? { status } : {}) });
   const unavailable = (reason, telemetry) => {
-    const st = settings.aiRequired ? 'FAIL' : 'WARN';
+    const st = settings.aiRequired || telemetry.outcome === 'RESPONSE_CONTRACT' ? 'FAIL' : 'WARN';
     return { ai: null, check: { ...check('ai_assessment', 'AI off-spec risk', st,
       `AI assessment unavailable (${reason}).${settings.aiRequired ? ' Fail-safe: furnace start stays locked until the AI service answers or an engineer overrides.' : ''}`),
     fact: 'dependency_unavailable', telemetry } };
   };
-  const validRisk = (result) => Number.isFinite(result?.risk) && result.risk >= 0 && result.risk <= 1 &&
-    Array.isArray(result.drivers);
+  const probability = (value) => Number.isFinite(value) && value >= 0 && value <= 1;
+  const validDriver = (driver) => driver && SPEC_ELEMENTS.includes(driver.element) &&
+    Number.isFinite(driver.value) && Number.isFinite(driver.normal_mean) &&
+    Number.isFinite(driver.impact ?? driver.risk_drop_if_normal);
+  const validRisk = (result) => {
+    const band = result?.risk_band_p10_p90;
+    return probability(result?.risk) && Array.isArray(band) && band.length === 2 &&
+      band.every(probability) && band[0] <= band[1] && Array.isArray(result.drivers) && result.drivers.every(validDriver);
+  };
+  const validCorrection = (correction) => {
+    const additions = correction?.recommended_additions;
+    return probability(correction?.confidence) && additions && typeof additions === 'object' && !Array.isArray(additions) &&
+      Object.entries(additions).every(([element, value]) => ADDABLE_ELEMENTS.includes(element) && Number.isFinite(value) && value >= 0);
+  };
   let ai;
   let responseStatus;
   try {
@@ -237,9 +249,8 @@ async function aiCheck(grade, pred) {
     const outcome = status ? 'HTTP_ERROR' : ['ECONNABORTED', 'ETIMEDOUT'].includes(e.code) ? 'TIMEOUT' : 'CONNECTION_ERROR';
     return unavailable(status ? `HTTP ${status}` : outcome, receipt(outcome, status));
   }
-  const band = ai?.before_correction?.risk_band_p10_p90;
   if (!validRisk(ai?.before_correction) || (ai.after_correction != null && !validRisk(ai.after_correction)) ||
-      !Array.isArray(band) || band.length !== 2 || !band.every(Number.isFinite)) {
+      (ai.correction != null && !validCorrection(ai.correction))) {
     return unavailable('invalid response contract', receipt('RESPONSE_CONTRACT', responseStatus));
   }
 
@@ -247,7 +258,7 @@ async function aiCheck(grade, pred) {
   const after = ai.after_correction ? ai.after_correction.risk : before;
   const adds = ai.correction?.recommended_additions || {};
   const addText = Object.entries(adds).map(([el, v]) => `+${round(v, 3)}% ${el}`).join(', ');
-    const drivers = (ai.after_correction || ai.before_correction).drivers.filter((d) => (d.impact ?? d.risk_drop_if_normal) > 0.1).slice(0, 2);
+  const drivers = (ai.after_correction || ai.before_correction).drivers.filter((d) => (d.impact ?? d.risk_drop_if_normal) > 0.1).slice(0, 2);
   const driverText = drivers.length
     ? ` Main driver${drivers.length > 1 ? 's' : ''}: ${drivers.map((d) => `${d.element} ${round(d.value, 3)}% (normal heats ≈ ${round(d.normal_mean, 3)}%)`).join(', ')}.` : '';
 

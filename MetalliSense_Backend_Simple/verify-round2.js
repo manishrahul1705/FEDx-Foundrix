@@ -72,8 +72,16 @@ async function main() {
     assessmentCalls += 1;
     req.resume();
     res.writeHead(mode === 'unavailable' ? 503 : 200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify(mode === 'contract' ? { privateDebug: 'untrusted dependency text', risk: 'unknown' }
-      : { before_correction: { risk: 0.1, risk_band_p10_p90: [0.08, 0.15], drivers: [] } }));
+    const risk = { risk: 0.1, risk_band_p10_p90: [0.08, 0.15], drivers: [] };
+    const responses = {
+      contract: { privateDebug: 'untrusted dependency text', risk: 'unknown' },
+      null_driver: { before_correction: { ...risk, drivers: [null] } },
+      reversed_band: { before_correction: { ...risk, risk_band_p10_p90: [0.9, 0.05] } },
+      malformed_correction: { before_correction: risk, correction: { confidence: 0.9, recommended_additions: { C: 'unknown' } } },
+      valid_correction: { before_correction: { ...risk, drivers: [{ element: 'C', value: 3.4, normal_mean: 3.5, impact: 0.12 }] },
+        correction: { confidence: 0.9, recommended_additions: { C: 0.01 } }, after_correction: risk },
+    };
+    res.end(JSON.stringify(responses[mode] || { before_correction: risk }));
   });
   let backend;
   try {
@@ -272,6 +280,24 @@ async function main() {
     assert(invalidContract.recommendation.actions.some(action => action.recommendation.includes('response schema')));
     await capture('assessment-response-contract', `/heats/H-1051/remediation/${invalidContract.packageId}`);
     assert.equal(JSON.stringify(store.snapshot()), contractBefore, 'Contract investigation changed foundry state');
+    for (const scenario of ['null_driver', 'reversed_band', 'malformed_correction']) {
+      mode = 'valid_correction';
+      const prior = await request('/heats/H-1051/gate-check', { body: {} });
+      assert.equal(prior.decision, 'GO');
+      mode = scenario;
+      const refreshed = await request('/heats/H-1051/gate-check', { body: {} });
+      assert.equal(refreshed.decision, 'HOLD');
+      assert.notEqual(refreshed.gateId, prior.gateId);
+      assert.equal((await request('/heats/H-1051')).gate.gateId, refreshed.gateId);
+      await request('/heats/H-1051/start-melting', { body: { operator: 'Demo Engineer' }, status: 423 });
+      const report = await request('/heats/H-1051/remediation', { body: {} });
+      assert.equal(report.approval.state, 'NEEDS_EVIDENCE');
+      assert(report.diagnosis.evidence.some(item => item.data.outcome === 'RESPONSE_CONTRACT'));
+    }
+    await request('/config', { method: 'PATCH', body: { aiRequired: false } });
+    assert.equal((await request('/heats/H-1051/gate-check', { body: {} })).decision, 'HOLD');
+    await request('/config', { method: 'PATCH', body: { aiRequired: true } });
+    console.log('PASS: malformed assessment responses replace the previous GO with a fresh HOLD.');
     await request('/demo/reset', { body: {} });
     await request(url, { status: 404 });
     console.log('PASS: healthy gate, failed dependency, human rejection and demo reset.');
