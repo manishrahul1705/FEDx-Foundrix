@@ -25,6 +25,8 @@ The demo starts the existing Express routes on loopback with the project's seede
 
 To regenerate the example packages, add `-- --export=/absolute/path` to the `verify:round2` command. It writes JSON and Markdown pairs for the charge, inspection upload, stock shortage and assessment contract incidents after the acceptance checks pass.
 
+The verifier also checks HTTP 429 recovery and new upstream check types. A 429 records a valid `Retry-After` when available and gives the service owner a recovery plan. The investigation sends no retry. An unknown check is cited by its ordinal in the failed-check list. If the gate provides a typed diagnostic such as `diagnostics: { kind: "schema_version", expected: 2, observed: 3 }`, the investigator can identify the mismatch without recognizing the check name. Sparse signals request the specific source record needed and withhold a draft.
+
 ## How it works
 
 | Stage | Inputs and outputs |

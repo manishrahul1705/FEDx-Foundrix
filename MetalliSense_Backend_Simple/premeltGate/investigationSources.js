@@ -4,7 +4,7 @@ const time = value => value == null ? NaN : new Date(value).getTime();
 const safeId = value => /^[A-Z]{2,8}-\d{3,10}$/.test(value || '');
 const RELEASE = new Set(['RELEASED', 'RESTRICTED', 'AWAITING_QA', 'PROVISIONAL', 'QUARANTINED', 'REJECTED', 'CONSUMED']);
 const UPLOAD_REASONS = new Set(['MALFORMED_CSV', 'LOT_MISMATCH']);
-const OUTCOMES = new Set(['HTTP_ERROR', 'TIMEOUT', 'CONNECTION_ERROR', 'RESPONSE_CONTRACT', 'USABLE_RESPONSE']);
+const OUTCOMES = new Set(['HTTP_ERROR', 'RATE_LIMITED', 'TIMEOUT', 'CONNECTION_ERROR', 'RESPONSE_CONTRACT', 'USABLE_RESPONSE']);
 const MOVEMENT_TYPES = new Set(['ADJUST', 'CHARGE', 'RECEIPT', 'RETURN']);
 
 // Readers expose typed facts. No raw response body, inspector name or CSV enters the report.
@@ -93,17 +93,21 @@ function dependency({ finding, detail, read, hypothesis, baseline, cause }) {
   if (!receipt || !OUTCOMES.has(receipt.outcome) || !Number.isFinite(time(receipt.startedAt)) ||
       !(time(receipt.endedAt) >= time(receipt.startedAt))) return;
   const status = Number.isInteger(receipt.status) && receipt.status >= 100 && receipt.status <= 599 ? receipt.status : undefined;
-  const ref = read('assessment/request-receipt', { kind: 'assessment_request_receipt', outcome: receipt.outcome,
-    ...(status && { httpStatus: status }), durationMs: time(receipt.endedAt) - time(receipt.startedAt) }, receipt.endedAt);
+  const outcome = status === 429 ? 'RATE_LIMITED' : receipt.outcome;
+  const retry = receipt.retryAfterSeconds;
+  const ref = read('assessment/request-receipt', { kind: 'assessment_request_receipt', outcome,
+    ...(status && { httpStatus: status }), ...(status === 429 && Number.isInteger(retry) && retry >= 0 && retry <= 86400 && { retryAfterSeconds: retry }),
+    durationMs: time(receipt.endedAt) - time(receipt.startedAt) }, receipt.endedAt);
   const refs = [ref, ...baseline];
   hypothesis('The assessment returned a valid risk result that reached the hold threshold.', 'ruled_out', refs);
   const signals = {
+    RATE_LIMITED: 'The assessment service reported rate limiting (HTTP 429), so the gate had no usable risk result.',
     HTTP_ERROR: 'The assessment request received an HTTP error and produced no usable risk result.',
     TIMEOUT: 'The assessment request timed out without a usable risk result.',
     CONNECTION_ERROR: 'The assessment request failed before receiving an HTTP response.',
     RESPONSE_CONTRACT: 'The assessment service replied with data outside the expected response contract.',
   };
-  if (signals[receipt.outcome]) cause('Assessment transport or contract', signals[receipt.outcome], refs);
+  if (signals[outcome]) cause(outcome === 'RATE_LIMITED' ? 'Assessment rate limit' : 'Assessment transport or contract', signals[outcome], refs);
 }
 
 function lab({ finding, gate, read, hypothesis, baseline }) {

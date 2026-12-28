@@ -57,6 +57,14 @@ function gateEvidenceIsStale(heat) {
     heat.gate.rulesFingerprint !== rulesFingerprint(heat.grade));
 }
 
+function retryAfterSeconds(value, now = Date.now()) {
+  if (typeof value !== 'string') return undefined;
+  const header = value.trim();
+  const seconds = /^\d+$/.test(header) ? Number(header)
+    : /^[A-Za-z]{3}, /.test(header) ? Math.max(0, Math.ceil((Date.parse(header) - now) / 1000)) : NaN;
+  return Number.isSafeInteger(seconds) && seconds <= 86400 ? seconds : undefined;
+}
+
 function check(id, title, status, summary, details = []) {
   return { id, title, status, summary, details };
 }
@@ -217,7 +225,8 @@ async function aiCheck(grade, pred) {
   SPEC_ELEMENTS.forEach((el) => { uncertainty[el] = pred.sigma[el]; });
 
   const startedAt = new Date();
-  const receipt = (outcome, status) => ({ startedAt, endedAt: new Date(), outcome, ...(status ? { status } : {}) });
+  const receipt = (outcome, status, retryAfter) => ({ startedAt, endedAt: new Date(), outcome,
+    ...(status ? { status } : {}), ...(retryAfter === undefined ? {} : { retryAfterSeconds: retryAfter }) });
   const unavailable = (reason, telemetry) => {
     const st = settings.aiRequired || telemetry.outcome === 'RESPONSE_CONTRACT' ? 'FAIL' : 'WARN';
     return { ai: null, check: { ...check('ai_assessment', 'AI off-spec risk', st,
@@ -246,6 +255,9 @@ async function aiCheck(grade, pred) {
     responseStatus = r.status;
   } catch (e) {
     const status = e.response?.status;
+    if (status === 429) {
+      return unavailable('HTTP 429', receipt('RATE_LIMITED', status, retryAfterSeconds(e.response.headers?.['retry-after'])));
+    }
     const outcome = status ? 'HTTP_ERROR' : ['ECONNABORTED', 'ETIMEDOUT'].includes(e.code) ? 'TIMEOUT' : 'CONNECTION_ERROR';
     return unavailable(status ? `HTTP ${status}` : outcome, receipt(outcome, status));
   }

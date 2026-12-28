@@ -103,8 +103,28 @@ function investigateHeat(heat, { stale = false, now = Date.now(), readers = sour
   }
   const failed = (gate.checks || []).filter(check => check.status === 'FAIL');
   const unresolvedChecks = new Set();
-  for (const check of failed) {
+  for (const [index, check] of failed.entries()) {
     const checkId = Object.hasOwn(CHECKS, check.id) ? check.id : 'unclassified';
+    if (checkId === 'unclassified') {
+      // New producers can attach typed version evidence without registering a check name.
+      const proof = check.diagnostics;
+      const validVersion = value => Number.isSafeInteger(value) && value >= 0 && value <= 1000000;
+      const versionMismatch = proof?.kind === 'schema_version' && validVersion(proof.expected) &&
+        validVersion(proof.observed) && proof.expected !== proof.observed;
+      const data = versionMismatch ? { kind: 'schema_version_mismatch', expected: proof.expected, observed: proof.observed }
+        : { kind: 'unsupported_gate_check', failedCheckOrdinal: index + 1 };
+      const ref = record(`gate/${gate.gateId}/unclassified/${index + 1}`, data);
+      trace.push({ read: 'unclassified', status: versionMismatch ? 'ok' : 'incomplete', evidenceIds: [ref] });
+      if (versionMismatch) {
+        const domain = 'Data contract';
+        domains.add(domain);
+        causes.push({ domain, statement: 'The recorded upstream schema version differs from the version expected by the failed gate check.', evidenceIds: [gateRef, ref] });
+      } else {
+        unresolvedChecks.add(checkId);
+        gaps.push(`Failed check ${index + 1} needs its upstream event type, component identifier, and a timestamped diagnostic record.`);
+      }
+      continue;
+    }
     const details = check.details?.length ? check.details.filter(item => item.status === 'FAIL') : [check];
     const references = [];
     for (const detail of details.slice(0, 50)) {

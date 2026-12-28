@@ -71,7 +71,9 @@ async function main() {
   const assessment = createServer((req, res) => {
     assessmentCalls += 1;
     req.resume();
-    res.writeHead(mode === 'unavailable' ? 503 : 200, { 'Content-Type': 'application/json' });
+    const headers = { 'Content-Type': 'application/json' };
+    if (mode === 'rate_limited') headers['Retry-After'] = '45';
+    res.writeHead(mode === 'unavailable' ? 503 : mode.startsWith('rate_limit') ? 429 : 200, headers);
     const risk = { risk: 0.1, risk_band_p10_p90: [0.08, 0.15], drivers: [] };
     const responses = {
       contract: { privateDebug: 'untrusted dependency text', risk: 'unknown' },
@@ -271,6 +273,42 @@ async function main() {
     assert(unavailable.diagnosis.evidence.some(item => item.data.kind === 'assessment_request_receipt' && item.data.httpStatus === 503));
     const depDecision = `/heats/H-1051/remediation/${unavailable.packageId}/decision`;
     assert.equal((await request(depDecision, { body: { ...review, action: 'reject' } })).approval.state, 'REJECTED');
+    for (const rateMode of ['rate_limited', 'rate_limit_no_header']) {
+      mode = rateMode;
+      assert.equal((await request('/heats/H-1051/gate-check', { body: {} })).decision, 'HOLD');
+      const beforeRateReview = assessmentCalls;
+      const ratePack = await request('/heats/H-1051/remediation', { body: {} });
+      const rateEvidence = ratePack.diagnosis.evidence.find(item => item.data.outcome === 'RATE_LIMITED');
+      assert.equal(rateEvidence.data.httpStatus, 429);
+      assert.equal(rateEvidence.data.retryAfterSeconds, rateMode === 'rate_limited' ? 45 : undefined);
+      assert.equal(ratePack.approval.state, 'NEEDS_EVIDENCE');
+      const action = ratePack.recommendation.actions.find(item => item.evidenceIds.includes(rateEvidence.id));
+      assert.match(action.recommendation, rateMode === 'rate_limited' ? /45 seconds/ : /confirm the service quota/i);
+      await request(`/heats/H-1051/remediation/${ratePack.packageId}/decision`, { body: review, status: 409 });
+      assert.equal(assessmentCalls, beforeRateReview, 'Rate-limit review retried the assessment');
+    }
+    mode = 'healthy';
+    await request('/heats/H-1051/gate-check', { body: {} });
+    // Synthetic source fixture for a new producer not registered in the check rules.
+    const externalGate = store.heats.get('H-1051').gate;
+    externalGate.decision = 'HOLD';
+    const sourceCheck = { id: 'unmapped_schema_event', status: 'FAIL', fact: 'upstream_schema_version', summary: 'Private source text' };
+    externalGate.checks.push(sourceCheck);
+    const sparse = await request('/heats/H-1051/remediation', { body: {} });
+    assert.equal(sparse.diagnosis.confidence, 'low');
+    assert.equal(sparse.diagnosis.causes.length, 0);
+    assert.equal(sparse.approval.state, 'NEEDS_EVIDENCE');
+    assert(sparse.diagnosis.evidence.some(item => item.data.kind === 'unsupported_gate_check'));
+    assert.match(sparse.recommendation.actions[0].recommendation, /failed-check ordinal/);
+    assert(!JSON.stringify(sparse).includes('Private source text'));
+    sourceCheck.diagnostics = { kind: 'schema_version', expected: 2, observed: 3 };
+    const mismatch = await request('/heats/H-1051/remediation', { body: {} });
+    const version = mismatch.diagnosis.evidence.find(item => item.data.kind === 'schema_version_mismatch');
+    assert.equal(version.data.observed, 3);
+    assert(mismatch.diagnosis.causes.some(item => item.domain === 'Data contract' && item.evidenceIds.includes(version.id)));
+    assert.match(mismatch.recommendation.actions[0].recommendation, /version 3.*version 2/);
+    await request(`/heats/H-1051/remediation/${mismatch.packageId}/decision`, { body: review, status: 409 });
+    console.log('PASS: rate-limit recovery, unsupported check escalation, and typed schema mismatch diagnosis.');
     mode = 'contract';
     assert.equal((await request('/heats/H-1051/gate-check', { body: {} })).decision, 'HOLD');
     const contractBefore = JSON.stringify(store.snapshot());

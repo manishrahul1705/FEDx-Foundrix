@@ -8,7 +8,7 @@ const MAX_PACKAGES = 250;
 const MAX_TEMPLATES = 12;
 const MAX_SUBSTITUTIONS = 12;
 const MAX_LINES = 50;
-const needsEvidence = new Set(['inspection_missing', 'inspection_incomplete', 'qa_missing', 'dependency_unavailable', 'risk_assessment']);
+const needsEvidence = new Set(['inspection_missing', 'inspection_incomplete', 'qa_missing', 'dependency_unavailable', 'risk_assessment', 'schema_version_mismatch']);
 const error = (status, message) => Object.assign(new Error(message), { status });
 store.onSeed(() => packages.clear());
 
@@ -88,13 +88,35 @@ function propose(heat, diagnosis) {
       validation: 'Confirm the lot identifier, required columns, and a single complete session in staging before requesting review.',
       rollback: 'Discard the staged export and keep the charge on HOLD.' });
     const receipt = diagnosis.evidence.find(({ data }) => data.kind === 'assessment_request_receipt');
-    if (receipt) actions.push({ owner: 'Assessment service owner', evidenceIds: [receipt.id],
+    if (receipt?.data.outcome === 'RATE_LIMITED') {
+      const wait = receipt.data.retryAfterSeconds;
+      actions.push({ owner: 'Assessment service owner', evidenceIds: [receipt.id],
+        recommendation: Number.isInteger(wait)
+          ? `Honor the recorded Retry-After of ${wait} seconds from the response and have the service owner check quota before a controlled retry.`
+          : 'Confirm the service quota and retry window with the service owner before a controlled retry.',
+        impact: 'Restores assessment availability without adding load during throttling.',
+        risk: 'Repeated retries can prolong rate limiting and affect other callers.',
+        validation: 'After the retry window, make one reviewer-authorized test request and verify a valid assessment before rerunning the gate.',
+        rollback: 'Stop retrying if throttling persists and keep the current HOLD.' });
+    } else if (receipt) actions.push({ owner: 'Assessment service owner', evidenceIds: [receipt.id],
       recommendation: receipt.data.outcome === 'RESPONSE_CONTRACT' ? 'Compare the deployed response schema against the consumer contract in staging.'
         : 'Correlate the timed request receipt with service health and deployment records before choosing a repair.',
       impact: 'Restores the ability to obtain an assessment for the blocked workflow.',
       risk: 'An apparent recovery can hide repeated failures or invalid risk values.',
       validation: 'Replay a synthetic request in staging and confirm the expected schema, bounded risk values, and stable latency.',
       rollback: 'Discard the staged candidate and retain the current fail-safe HOLD.' });
+    for (const { id, data } of diagnosis.evidence.filter(item =>
+      ['schema_version_mismatch', 'unsupported_gate_check'].includes(item.data.kind))) {
+      const mismatch = data.kind === 'schema_version_mismatch';
+      actions.push({ owner: 'Upstream data owner', evidenceIds: [id],
+        recommendation: mismatch ? `Compare upstream schema version ${data.observed} against the expected version ${data.expected} in staging.`
+          : 'Use the gate ID and failed-check ordinal to obtain the upstream event type, component identifier, and timestamped diagnostic record.',
+        impact: 'Establishes which upstream evidence must be corrected or supplied before review.',
+        risk: 'Changing assumptions before verifying the source could hide a second failure.',
+        validation: mismatch ? 'Replay a compatible synthetic record in staging and verify that the contract check passes.'
+          : 'Match the diagnostic record to the affected gate check and verify the source event independently.',
+        rollback: 'Discard any staged change and keep the original HOLD.' });
+    }
     if (!actions.length) actions.push({ owner: 'Foundry data owner',
       evidenceIds: [...new Set([...diagnosis.conflicts, ...diagnosis.causes].flatMap(item => item.evidenceIds))],
       recommendation: 'Reconcile the source evidence identified by the diagnosis and request a fresh gate result.',
