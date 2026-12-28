@@ -1,16 +1,16 @@
 {
-  "packageId": "d211a490-5481-43d2-aa45-a589e9479a74",
+  "packageId": "c72eed4d-7f3f-4cfd-b4ab-2ebaa2480d05",
   "heatId": "H-1059",
   "gateId": "G-H-1059-1",
   "grade": "SG-IRON",
   "targetKg": 1020,
-  "createdAt": "2026-12-28T14:08:34.908Z",
-  "expiresAt": "2026-12-28T14:38:34.864Z",
+  "createdAt": "2026-12-28T14:15:25.945Z",
+  "expiresAt": "2026-12-28T14:45:25.913Z",
   "diagnosis": {
     "signal": {
       "heatId": "H-1059",
       "gateId": "G-H-1059-1",
-      "observedAt": "2026-12-28T14:08:34.864Z"
+      "observedAt": "2026-12-28T14:15:25.913Z"
     },
     "classification": "incident",
     "severity": "high",
@@ -66,17 +66,17 @@
       {
         "id": "E1",
         "source": "premelt/heats/H-1059/gate/G-H-1059-1",
-        "at": "2026-12-28T14:08:34.864Z",
+        "at": "2026-12-28T14:15:25.913Z",
         "data": {
           "decision": "HOLD",
           "stale": false,
-          "validUntil": "2026-12-28T14:38:34.864Z"
+          "validUntil": "2026-12-28T14:45:25.913Z"
         }
       },
       {
         "id": "E2",
         "source": "premelt/heats/H-1059/gate/G-H-1059-1/checks/stock",
-        "at": "2026-12-28T14:08:34.864Z",
+        "at": "2026-12-28T14:15:25.913Z",
         "data": {
           "kind": "stock_shortage",
           "lotId": "PIG-0923",
@@ -87,7 +87,7 @@
       {
         "id": "E3",
         "source": "premelt/heats/H-1059/materials/ledger",
-        "at": "2026-12-28T14:08:34.897Z",
+        "at": "2026-12-28T14:15:25.938Z",
         "data": {
           "kind": "material_ledger",
           "lotId": "PIG-0923",
@@ -99,7 +99,7 @@
       {
         "id": "E4",
         "source": "premelt/heats/H-1059/materials/movement-replay",
-        "at": "2026-12-28T14:08:34.898Z",
+        "at": "2026-12-28T14:15:25.939Z",
         "data": {
           "kind": "stock_movement_replay",
           "lotId": "PIG-0923",
@@ -111,7 +111,7 @@
       {
         "id": "E5",
         "source": "premelt/heats/H-1059/materials/movement",
-        "at": "2026-12-28T14:08:34.853Z",
+        "at": "2026-12-28T14:15:25.898Z",
         "data": {
           "kind": "stock_threshold_crossing",
           "lotId": "PIG-0923",
@@ -165,27 +165,27 @@
       {
         "evidenceId": "E5",
         "source": "premelt/heats/H-1059/materials/movement",
-        "at": "2026-12-28T14:08:34.853Z"
+        "at": "2026-12-28T14:15:25.898Z"
       },
       {
         "evidenceId": "E1",
         "source": "premelt/heats/H-1059/gate/G-H-1059-1",
-        "at": "2026-12-28T14:08:34.864Z"
+        "at": "2026-12-28T14:15:25.913Z"
       },
       {
         "evidenceId": "E2",
         "source": "premelt/heats/H-1059/gate/G-H-1059-1/checks/stock",
-        "at": "2026-12-28T14:08:34.864Z"
+        "at": "2026-12-28T14:15:25.913Z"
       },
       {
         "evidenceId": "E3",
         "source": "premelt/heats/H-1059/materials/ledger",
-        "at": "2026-12-28T14:08:34.897Z"
+        "at": "2026-12-28T14:15:25.938Z"
       },
       {
         "evidenceId": "E4",
         "source": "premelt/heats/H-1059/materials/movement-replay",
-        "at": "2026-12-28T14:08:34.898Z"
+        "at": "2026-12-28T14:15:25.939Z"
       }
     ],
     "usage": {
@@ -570,18 +570,18 @@
   },
   "trace": [
     {
-      "at": "2026-12-28T14:08:34.908Z",
+      "at": "2026-12-28T14:15:25.945Z",
       "event": "DIAGNOSIS_CAPTURED",
       "gateId": "G-H-1059-1"
     },
     {
-      "at": "2026-12-28T14:08:34.908Z",
+      "at": "2026-12-28T14:15:25.945Z",
       "event": "DRAFT_VALIDATION",
       "evaluated": 5,
       "result": "LOCAL_CHECKS_PASSED"
     },
     {
-      "at": "2026-12-28T14:08:34.908Z",
+      "at": "2026-12-28T14:15:25.945Z",
       "event": "STOPPED_AT_REVIEW",
       "state": "PENDING_REVIEW"
     }
@@ -590,6 +590,42 @@
     "externalCalls": 0,
     "modelTokens": 0,
     "candidatePreviews": 5
+  },
+  "outcomeSummary": {
+    "causes": [
+      {
+        "statement": "A ledger movement reduced previously sufficient stock below the charge requirement, and the reconstructed balance matches the gate.",
+        "evidenceIds": [
+          "E5",
+          "E4",
+          "E1",
+          "E2"
+        ]
+      },
+      {
+        "statement": "The requested mass exceeded the available stock.",
+        "evidenceIds": [
+          "E1",
+          "E2"
+        ]
+      }
+    ],
+    "evidenceIds": [
+      "E5",
+      "E4",
+      "E1",
+      "E2"
+    ],
+    "confidence": "high",
+    "recommendation": "Draft passed the available local checks. Review the remaining validation before any operational decision.",
+    "validation": "stock FAIL → PASS",
+    "remaining": [
+      "Independent risk assessment",
+      "Physical verification and reviewer confirmation of current lot availability"
+    ],
+    "approvalState": "PENDING_REVIEW",
+    "recordedGate": "HOLD",
+    "changesApplied": false
   },
   "current": true
 }

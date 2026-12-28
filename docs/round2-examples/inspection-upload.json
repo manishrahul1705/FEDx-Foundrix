@@ -1,16 +1,16 @@
 {
-  "packageId": "d2c4d72c-97b8-4b20-bea6-5f3ddb06a342",
+  "packageId": "6e4f78d2-1eeb-49c2-aa62-3110d7d620e4",
   "heatId": "H-1054",
   "gateId": "G-H-1054-1",
   "grade": "SG-IRON",
   "targetKg": 1000,
-  "createdAt": "2026-12-28T14:08:34.212Z",
-  "expiresAt": "2026-12-28T14:38:34.176Z",
+  "createdAt": "2026-12-28T14:15:25.271Z",
+  "expiresAt": "2026-12-28T14:45:25.234Z",
   "diagnosis": {
     "signal": {
       "heatId": "H-1054",
       "gateId": "G-H-1054-1",
-      "observedAt": "2026-12-28T14:08:34.176Z"
+      "observedAt": "2026-12-28T14:15:25.234Z"
     },
     "classification": "incident",
     "severity": "high",
@@ -95,17 +95,17 @@
       {
         "id": "E1",
         "source": "premelt/heats/H-1054/gate/G-H-1054-1",
-        "at": "2026-12-28T14:08:34.176Z",
+        "at": "2026-12-28T14:15:25.234Z",
         "data": {
           "decision": "HOLD",
           "stale": false,
-          "validUntil": "2026-12-28T14:38:34.176Z"
+          "validUntil": "2026-12-28T14:45:25.234Z"
         }
       },
       {
         "id": "E2",
         "source": "premelt/heats/H-1054/gate/G-H-1054-1/checks/lot_status",
-        "at": "2026-12-28T14:08:34.176Z",
+        "at": "2026-12-28T14:15:25.234Z",
         "data": {
           "kind": "lot_status",
           "lotId": "SCR-0913",
@@ -115,7 +115,7 @@
       {
         "id": "E3",
         "source": "premelt/heats/H-1054/materials/ledger",
-        "at": "2026-12-28T14:08:34.211Z",
+        "at": "2026-12-28T14:15:25.269Z",
         "data": {
           "kind": "material_ledger",
           "lotId": "SCR-0913",
@@ -127,7 +127,7 @@
       {
         "id": "E4",
         "source": "premelt/heats/H-1054/gate/G-H-1054-1/checks/yard_inspection",
-        "at": "2026-12-28T14:08:34.176Z",
+        "at": "2026-12-28T14:15:25.234Z",
         "data": {
           "kind": "inspection_missing",
           "lotId": "SCR-0913"
@@ -136,7 +136,7 @@
       {
         "id": "E5",
         "source": "premelt/heats/H-1054/gun/session-index",
-        "at": "2026-12-28T14:08:34.211Z",
+        "at": "2026-12-28T14:15:25.269Z",
         "data": {
           "kind": "inspection_session_index",
           "lotId": "SCR-0913",
@@ -147,7 +147,7 @@
       {
         "id": "E6",
         "source": "premelt/heats/H-1054/gun/import-audit",
-        "at": "2026-12-28T14:08:34.161Z",
+        "at": "2026-12-28T14:15:25.222Z",
         "data": {
           "kind": "inspection_import_rejected",
           "lotId": "SCR-0913",
@@ -157,7 +157,7 @@
       {
         "id": "E7",
         "source": "premelt/heats/H-1054/gate/G-H-1054-1/checks/residuals",
-        "at": "2026-12-28T14:08:34.176Z",
+        "at": "2026-12-28T14:15:25.234Z",
         "data": {
           "kind": "chemistry",
           "actual": 0.097,
@@ -169,7 +169,7 @@
       {
         "id": "E8",
         "source": "premelt/heats/H-1054/gate/G-H-1054-1/prediction/sources/Cr",
-        "at": "2026-12-28T14:08:34.176Z",
+        "at": "2026-12-28T14:15:25.234Z",
         "data": {
           "element": "Cr",
           "contributors": [
@@ -237,42 +237,42 @@
       {
         "evidenceId": "E6",
         "source": "premelt/heats/H-1054/gun/import-audit",
-        "at": "2026-12-28T14:08:34.161Z"
+        "at": "2026-12-28T14:15:25.222Z"
       },
       {
         "evidenceId": "E1",
         "source": "premelt/heats/H-1054/gate/G-H-1054-1",
-        "at": "2026-12-28T14:08:34.176Z"
+        "at": "2026-12-28T14:15:25.234Z"
       },
       {
         "evidenceId": "E2",
         "source": "premelt/heats/H-1054/gate/G-H-1054-1/checks/lot_status",
-        "at": "2026-12-28T14:08:34.176Z"
+        "at": "2026-12-28T14:15:25.234Z"
       },
       {
         "evidenceId": "E4",
         "source": "premelt/heats/H-1054/gate/G-H-1054-1/checks/yard_inspection",
-        "at": "2026-12-28T14:08:34.176Z"
+        "at": "2026-12-28T14:15:25.234Z"
       },
       {
         "evidenceId": "E7",
         "source": "premelt/heats/H-1054/gate/G-H-1054-1/checks/residuals",
-        "at": "2026-12-28T14:08:34.176Z"
+        "at": "2026-12-28T14:15:25.234Z"
       },
       {
         "evidenceId": "E8",
         "source": "premelt/heats/H-1054/gate/G-H-1054-1/prediction/sources/Cr",
-        "at": "2026-12-28T14:08:34.176Z"
+        "at": "2026-12-28T14:15:25.234Z"
       },
       {
         "evidenceId": "E3",
         "source": "premelt/heats/H-1054/materials/ledger",
-        "at": "2026-12-28T14:08:34.211Z"
+        "at": "2026-12-28T14:15:25.269Z"
       },
       {
         "evidenceId": "E5",
         "source": "premelt/heats/H-1054/gun/session-index",
-        "at": "2026-12-28T14:08:34.211Z"
+        "at": "2026-12-28T14:15:25.269Z"
       }
     ],
     "usage": {
@@ -325,30 +325,30 @@
     "identityMode": "local_demo_self_attested",
     "decision": {
       "action": "return",
-      "at": "2026-12-28T14:08:34.226Z",
+      "at": "2026-12-28T14:15:25.284Z",
       "reviewerRef": "reviewer-1",
       "reasonRecorded": true
     }
   },
   "trace": [
     {
-      "at": "2026-12-28T14:08:34.212Z",
+      "at": "2026-12-28T14:15:25.271Z",
       "event": "DIAGNOSIS_CAPTURED",
       "gateId": "G-H-1054-1"
     },
     {
-      "at": "2026-12-28T14:08:34.212Z",
+      "at": "2026-12-28T14:15:25.271Z",
       "event": "DRAFT_VALIDATION",
       "evaluated": 0,
       "result": "WITHHELD"
     },
     {
-      "at": "2026-12-28T14:08:34.212Z",
+      "at": "2026-12-28T14:15:25.271Z",
       "event": "STOPPED_AT_REVIEW",
       "state": "NEEDS_EVIDENCE"
     },
     {
-      "at": "2026-12-28T14:08:34.226Z",
+      "at": "2026-12-28T14:15:25.284Z",
       "event": "HUMAN_DECISION_RECORDED",
       "action": "return",
       "state": "RETURNED"
@@ -358,6 +358,44 @@
     "externalCalls": 0,
     "modelTokens": 0,
     "candidatePreviews": 0
+  },
+  "outcomeSummary": {
+    "causes": [
+      {
+        "statement": "The upload was rejected and the session index had no accepted inspection at the time of the HOLD.",
+        "evidenceIds": [
+          "E6",
+          "E5",
+          "E1",
+          "E4"
+        ]
+      },
+      {
+        "statement": "The predicted concentration exceeded the recorded grade limit.",
+        "evidenceIds": [
+          "E1",
+          "E7",
+          "E8"
+        ]
+      }
+    ],
+    "evidenceIds": [
+      "E6",
+      "E5",
+      "E1",
+      "E4",
+      "E7",
+      "E8"
+    ],
+    "confidence": "high",
+    "recommendation": "Obtain a corrected device export and validate its CSV structure in staging.",
+    "validation": "No charge draft was evaluated.",
+    "remaining": [
+      "Resolve the evidence gaps with the source owner, obtain a new gate result, and regenerate the package."
+    ],
+    "approvalState": "RETURNED",
+    "recordedGate": "HOLD",
+    "changesApplied": false
   },
   "current": true
 }

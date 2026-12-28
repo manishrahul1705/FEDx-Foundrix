@@ -5,7 +5,8 @@
   "scripts": {
     "start": "node server.js",
     "verify:round1": "node verify-round1.js",
-    "verify:round2": "node verify-round2.js"
+    "verify:round2": "node verify-round2.js",
+    "verify:unseen": "node verify-unseen.js"
   },
   "dependencies": {
     "axios": "^1.20.0",

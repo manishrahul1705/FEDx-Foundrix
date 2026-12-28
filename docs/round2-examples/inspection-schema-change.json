@@ -1,16 +1,16 @@
 {
-  "packageId": "b7dc47e4-95fe-49df-8d6a-994ad4d1258f",
+  "packageId": "71298f75-2140-42a3-8c53-b0e80285aced",
   "heatId": "H-1055",
   "gateId": "G-H-1055-1",
   "grade": "SG-IRON",
   "targetKg": 300,
-  "createdAt": "2026-12-28T14:08:34.418Z",
-  "expiresAt": "2026-12-28T14:38:34.386Z",
+  "createdAt": "2026-12-28T14:15:25.480Z",
+  "expiresAt": "2026-12-28T14:45:25.448Z",
   "diagnosis": {
     "signal": {
       "heatId": "H-1055",
       "gateId": "G-H-1055-1",
-      "observedAt": "2026-12-28T14:08:34.386Z"
+      "observedAt": "2026-12-28T14:15:25.448Z"
     },
     "classification": "incident",
     "severity": "high",
@@ -83,17 +83,17 @@
       {
         "id": "E1",
         "source": "premelt/heats/H-1055/gate/G-H-1055-1",
-        "at": "2026-12-28T14:08:34.386Z",
+        "at": "2026-12-28T14:15:25.448Z",
         "data": {
           "decision": "HOLD",
           "stale": false,
-          "validUntil": "2026-12-28T14:38:34.386Z"
+          "validUntil": "2026-12-28T14:45:25.448Z"
         }
       },
       {
         "id": "E2",
         "source": "premelt/heats/H-1055/gate/G-H-1055-1/checks/lot_status",
-        "at": "2026-12-28T14:08:34.386Z",
+        "at": "2026-12-28T14:15:25.448Z",
         "data": {
           "kind": "lot_status",
           "lotId": "CIS-0921",
@@ -103,7 +103,7 @@
       {
         "id": "E3",
         "source": "premelt/heats/H-1055/materials/ledger",
-        "at": "2026-12-28T14:08:34.418Z",
+        "at": "2026-12-28T14:15:25.480Z",
         "data": {
           "kind": "material_ledger",
           "lotId": "CIS-0921",
@@ -115,7 +115,7 @@
       {
         "id": "E4",
         "source": "premelt/heats/H-1055/gate/G-H-1055-1/checks/yard_inspection",
-        "at": "2026-12-28T14:08:34.386Z",
+        "at": "2026-12-28T14:15:25.448Z",
         "data": {
           "kind": "inspection_missing",
           "lotId": "CIS-0921"
@@ -124,7 +124,7 @@
       {
         "id": "E5",
         "source": "premelt/heats/H-1055/gun/session-index",
-        "at": "2026-12-28T14:08:34.418Z",
+        "at": "2026-12-28T14:15:25.480Z",
         "data": {
           "kind": "inspection_session_index",
           "lotId": "CIS-0921",
@@ -135,7 +135,7 @@
       {
         "id": "E6",
         "source": "premelt/heats/H-1055/gun/import-audit",
-        "at": "2026-12-28T14:08:34.368Z",
+        "at": "2026-12-28T14:15:25.427Z",
         "data": {
           "kind": "inspection_import_rejected",
           "lotId": "CIS-0921",
@@ -192,32 +192,32 @@
       {
         "evidenceId": "E6",
         "source": "premelt/heats/H-1055/gun/import-audit",
-        "at": "2026-12-28T14:08:34.368Z"
+        "at": "2026-12-28T14:15:25.427Z"
       },
       {
         "evidenceId": "E1",
         "source": "premelt/heats/H-1055/gate/G-H-1055-1",
-        "at": "2026-12-28T14:08:34.386Z"
+        "at": "2026-12-28T14:15:25.448Z"
       },
       {
         "evidenceId": "E2",
         "source": "premelt/heats/H-1055/gate/G-H-1055-1/checks/lot_status",
-        "at": "2026-12-28T14:08:34.386Z"
+        "at": "2026-12-28T14:15:25.448Z"
       },
       {
         "evidenceId": "E4",
         "source": "premelt/heats/H-1055/gate/G-H-1055-1/checks/yard_inspection",
-        "at": "2026-12-28T14:08:34.386Z"
+        "at": "2026-12-28T14:15:25.448Z"
       },
       {
         "evidenceId": "E3",
         "source": "premelt/heats/H-1055/materials/ledger",
-        "at": "2026-12-28T14:08:34.418Z"
+        "at": "2026-12-28T14:15:25.480Z"
       },
       {
         "evidenceId": "E5",
         "source": "premelt/heats/H-1055/gun/session-index",
-        "at": "2026-12-28T14:08:34.418Z"
+        "at": "2026-12-28T14:15:25.480Z"
       }
     ],
     "usage": {
@@ -292,18 +292,18 @@
   },
   "trace": [
     {
-      "at": "2026-12-28T14:08:34.418Z",
+      "at": "2026-12-28T14:15:25.480Z",
       "event": "DIAGNOSIS_CAPTURED",
       "gateId": "G-H-1055-1"
     },
     {
-      "at": "2026-12-28T14:08:34.418Z",
+      "at": "2026-12-28T14:15:25.480Z",
       "event": "DRAFT_VALIDATION",
       "evaluated": 0,
       "result": "WITHHELD"
     },
     {
-      "at": "2026-12-28T14:08:34.418Z",
+      "at": "2026-12-28T14:15:25.480Z",
       "event": "STOPPED_AT_REVIEW",
       "state": "NEEDS_EVIDENCE"
     }
@@ -312,6 +312,43 @@
     "externalCalls": 0,
     "modelTokens": 0,
     "candidatePreviews": 0
+  },
+  "outcomeSummary": {
+    "causes": [
+      {
+        "statement": "The inspection export lacked the required lot_id column. The adapter rejected it and the gate had no accepted inspection.",
+        "evidenceIds": [
+          "E6",
+          "E5",
+          "E1",
+          "E4"
+        ]
+      },
+      {
+        "statement": "The lot was ineligible for charging at the recorded gate check.",
+        "evidenceIds": [
+          "E1",
+          "E2"
+        ]
+      }
+    ],
+    "evidenceIds": [
+      "E6",
+      "E5",
+      "E1",
+      "E4",
+      "E2"
+    ],
+    "confidence": "high",
+    "recommendation": "Confirm the exporter mapping with the source owner and supply a staging export with the required lot_id column.",
+    "validation": "Inspection schema FAIL → PASS in staging (E6).",
+    "remaining": [
+      "Verify the staged export against the source readings",
+      "Have the yard data owner review the actual inspection and obtain a fresh gate result"
+    ],
+    "approvalState": "NEEDS_EVIDENCE",
+    "recordedGate": "HOLD",
+    "changesApplied": false
   },
   "current": true
 }

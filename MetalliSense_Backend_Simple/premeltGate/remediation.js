@@ -180,10 +180,36 @@ function isCurrent(record) {
     freshness(heat, draft?.charge || []) === record.snapshot;
 }
 
+function summarizeOutcome(record) {
+  const { diagnosis, recommendation, approval, impact } = record;
+  const leading = [...diagnosis.causes].sort((a, b) => b.evidenceIds.length - a.evidenceIds.length).slice(0, 2);
+  const causes = leading.map(({ statement, evidenceIds }) => ({ statement, evidenceIds }));
+  const escalation = recommendation.actions?.[0];
+  const { draft, inspectionPreview } = recommendation;
+  const priority = ['FAIL', 'WARN', 'SKIP', 'NOT_RUN', 'PASS'];
+  const changedChecks = draft?.comparison?.checks.filter(check => check.before !== check.after)
+    .sort((a, b) => priority.indexOf(a.before) - priority.indexOf(b.before)).slice(0, 3) ?? [];
+  let validation = recommendation.evaluated ? 'No candidate passed local validation.' : 'No charge draft was evaluated.';
+  if (inspectionPreview) validation = `Inspection schema ${inspectionPreview.before.schema} → ${inspectionPreview.after.schema} in staging (${inspectionPreview.evidenceId}).`;
+  else if (draft) validation = changedChecks.length ? changedChecks.map(check => `${check.id} ${check.before} → ${check.after}`).join(', ')
+    : draft.validation.status;
+  return {
+    causes,
+    evidenceIds: [...new Set(causes.length ? causes.flatMap(cause => cause.evidenceIds) : escalation?.evidenceIds ?? [])],
+    confidence: diagnosis.confidence,
+    recommendation: draft ? recommendation.reason : escalation?.recommendation ?? recommendation.reason,
+    validation,
+    remaining: (inspectionPreview?.remaining ?? draft?.comparison?.remaining ?? record.validationPlan).slice(0, 2),
+    approvalState: approval.state,
+    recordedGate: impact.recordedGate,
+    changesApplied: impact.changesApplied,
+  };
+}
+
 function view(record) {
   const { gate: _gate, snapshot: _snapshot, ...publicRecord } = record;
   const { decision, ...approval } = record.approval;
-  return structuredClone({ ...publicRecord, approval: { ...approval, decision: decision && {
+  return structuredClone({ ...publicRecord, outcomeSummary: summarizeOutcome(record), approval: { ...approval, decision: decision && {
     action: decision.action, at: decision.at, reviewerRef: 'reviewer-1', reasonRecorded: true,
   } }, current: isCurrent(record) });
 }
@@ -287,12 +313,19 @@ function renderReport(record) {
     .replace(/[\\`*\[\]]/g, '\\$&').replace(/[\r\n]/g, ' ');
   const bullets = items => items.map(item => `- ${escape(item)}`);
   const { diagnosis, recommendation, approval, impact } = record;
+  const outcome = record.outcomeSummary ?? summarizeOutcome(record);
   const { draft } = recommendation;
   const lines = [
     `# MetalliSense approval package ${record.packageId}`, '',
     `Heat **${escape(record.heatId)}**, grade **${escape(record.grade)}**, target **${record.targetKg} kg**.`,
     `Gate **${escape(record.gateId)}** · **${impact.recordedGate}** · Review **${approval.state}**.`,
     `Package current: **${record.current ? 'yes' : 'no'}**. Created ${record.createdAt}. Expires ${record.expiresAt}.`,
+    '', '## Outcome summary', '',
+    ...bullets([`Cause (${outcome.confidence} confidence): ${outcome.causes.map(item => item.statement).join(' ') || 'Cause unresolved.'}`,
+      `Evidence: ${outcome.evidenceIds.join(', ') || 'See the evidence gaps below.'}`,
+      `Proposed next step: ${outcome.recommendation}`, `Validation: ${outcome.validation}`,
+      `Still required: ${outcome.remaining.join(' · ')}`,
+      `Review: ${outcome.approvalState}. Recorded gate: ${outcome.recordedGate}. Changes applied: ${outcome.changesApplied ? 'yes' : 'no'}.`]),
     '', '## Diagnosis and evidence', '',
     `${diagnosis.classification} · ${diagnosis.severity} severity · ${diagnosis.confidence} confidence`, '',
     ...bullets(diagnosis.causes.map(cause => `${cause.domain}: ${cause.statement} (${cause.evidenceIds.join(', ')})`)),

@@ -1,16 +1,16 @@
 {
-  "packageId": "84b5ea19-4ada-452e-bb2b-86f6527e89df",
+  "packageId": "5bd3bc15-cb2b-47bf-aa1c-7dba5068846e",
   "heatId": "H-1051",
   "gateId": "G-H-1051-6",
   "grade": "SG-IRON",
   "targetKg": 1020,
-  "createdAt": "2026-12-28T14:08:35.137Z",
-  "expiresAt": "2026-12-28T14:38:35.109Z",
+  "createdAt": "2026-12-28T14:15:26.167Z",
+  "expiresAt": "2026-12-28T14:45:26.133Z",
   "diagnosis": {
     "signal": {
       "heatId": "H-1051",
       "gateId": "G-H-1051-6",
-      "observedAt": "2026-12-28T14:08:35.109Z"
+      "observedAt": "2026-12-28T14:15:26.133Z"
     },
     "classification": "incident",
     "severity": "high",
@@ -57,17 +57,17 @@
       {
         "id": "E1",
         "source": "premelt/heats/H-1051/gate/G-H-1051-6",
-        "at": "2026-12-28T14:08:35.109Z",
+        "at": "2026-12-28T14:15:26.133Z",
         "data": {
           "decision": "HOLD",
           "stale": false,
-          "validUntil": "2026-12-28T14:38:35.109Z"
+          "validUntil": "2026-12-28T14:45:26.133Z"
         }
       },
       {
         "id": "E2",
         "source": "premelt/heats/H-1051/gate/G-H-1051-6/checks/ai_assessment",
-        "at": "2026-12-28T14:08:35.109Z",
+        "at": "2026-12-28T14:15:26.133Z",
         "data": {
           "kind": "dependency_unavailable"
         }
@@ -75,12 +75,12 @@
       {
         "id": "E3",
         "source": "premelt/heats/H-1051/assessment/request-receipt",
-        "at": "2026-12-28T14:08:35.108Z",
+        "at": "2026-12-28T14:15:26.133Z",
         "data": {
           "kind": "assessment_request_receipt",
           "outcome": "RESPONSE_CONTRACT",
           "httpStatus": 200,
-          "durationMs": 3
+          "durationMs": 5
         }
       }
     ],
@@ -109,19 +109,19 @@
     ],
     "timeline": [
       {
-        "evidenceId": "E3",
-        "source": "premelt/heats/H-1051/assessment/request-receipt",
-        "at": "2026-12-28T14:08:35.108Z"
-      },
-      {
         "evidenceId": "E1",
         "source": "premelt/heats/H-1051/gate/G-H-1051-6",
-        "at": "2026-12-28T14:08:35.109Z"
+        "at": "2026-12-28T14:15:26.133Z"
       },
       {
         "evidenceId": "E2",
         "source": "premelt/heats/H-1051/gate/G-H-1051-6/checks/ai_assessment",
-        "at": "2026-12-28T14:08:35.109Z"
+        "at": "2026-12-28T14:15:26.133Z"
+      },
+      {
+        "evidenceId": "E3",
+        "source": "premelt/heats/H-1051/assessment/request-receipt",
+        "at": "2026-12-28T14:15:26.133Z"
       }
     ],
     "usage": {
@@ -176,18 +176,18 @@
   },
   "trace": [
     {
-      "at": "2026-12-28T14:08:35.137Z",
+      "at": "2026-12-28T14:15:26.167Z",
       "event": "DIAGNOSIS_CAPTURED",
       "gateId": "G-H-1051-6"
     },
     {
-      "at": "2026-12-28T14:08:35.137Z",
+      "at": "2026-12-28T14:15:26.167Z",
       "event": "DRAFT_VALIDATION",
       "evaluated": 0,
       "result": "WITHHELD"
     },
     {
-      "at": "2026-12-28T14:08:35.137Z",
+      "at": "2026-12-28T14:15:26.167Z",
       "event": "STOPPED_AT_REVIEW",
       "state": "NEEDS_EVIDENCE"
     }
@@ -196,6 +196,39 @@
     "externalCalls": 0,
     "modelTokens": 0,
     "candidatePreviews": 0
+  },
+  "outcomeSummary": {
+    "causes": [
+      {
+        "statement": "The assessment service replied with data outside the expected response contract.",
+        "evidenceIds": [
+          "E3",
+          "E1",
+          "E2"
+        ]
+      },
+      {
+        "statement": "The configured risk assessment dependency did not return a usable result.",
+        "evidenceIds": [
+          "E1",
+          "E2"
+        ]
+      }
+    ],
+    "evidenceIds": [
+      "E3",
+      "E1",
+      "E2"
+    ],
+    "confidence": "high",
+    "recommendation": "Compare the deployed response schema against the consumer contract in staging.",
+    "validation": "No charge draft was evaluated.",
+    "remaining": [
+      "Resolve the evidence gaps with the source owner, obtain a new gate result, and regenerate the package."
+    ],
+    "approvalState": "NEEDS_EVIDENCE",
+    "recordedGate": "HOLD",
+    "changesApplied": false
   },
   "current": true
 }

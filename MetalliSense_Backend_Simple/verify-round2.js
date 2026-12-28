@@ -156,6 +156,9 @@ async function main() {
     const [pack, samePack] = await Promise.all([request(reviews, { body: {} }), request(reviews, { body: {} })]);
     assert.equal(pack.packageId, samePack.packageId);
     assert.equal(pack.approval.state, 'PENDING_REVIEW');
+    assert.equal(pack.outcomeSummary.approvalState, 'PENDING_REVIEW');
+    assert.match(pack.outcomeSummary.validation, /residuals FAIL → PASS/);
+    assert(pack.outcomeSummary.evidenceIds.every(id => pack.diagnosis.evidence.some(item => item.id === id)));
     assert.equal(pack.recommendation.draft.validation.status, 'LOCAL_CHECKS_PASSED');
     assert.equal(pack.recommendation.draft.validation.totalKg, pack.targetKg);
     assert.equal(pack.recommendation.draft.validation.externalRiskAssessment, 'NOT_RUN');
@@ -170,6 +173,7 @@ async function main() {
     const url = `${reviews}/${pack.packageId}`;
     assert.deepEqual(await request(`${url}/report?format=json`), pack);
     const report = await request(`${url}/report`, { markdown: true });
+    assert(report.includes('## Outcome summary') && report.indexOf('## Outcome summary') < report.indexOf('## Diagnosis and evidence'));
     for (const marker of ['PIG-1053', 'PENDING_REVIEW', 'Rollback', 'NOT_RUN']) assert(report.includes(marker));
     await request(`${url}/report?format=html`, { status: 400 });
     await request(`/heats/H-1051/remediation/${pack.packageId}`, { status: 404 });
@@ -178,6 +182,9 @@ async function main() {
     const decision = await request(`${url}/decision`, { body: review });
     assert.equal(decision.approval.state, 'APPROVED_FOR_REVIEW_RECORD');
     assert.equal(decision.approval.executionAllowed, false);
+    assert.equal(decision.outcomeSummary.approvalState, decision.approval.state);
+    assert.equal(decision.outcomeSummary.recordedGate, 'HOLD');
+    assert.equal(decision.outcomeSummary.changesApplied, false);
     assert.equal(decision.trace.at(-1).event, 'HUMAN_DECISION_RECORDED');
     assert.equal(decision.approval.decision.reasonRecorded, true);
     assert(!JSON.stringify(decision).includes(review.reviewer));
@@ -283,6 +290,8 @@ async function main() {
       assert.equal(replay.recommendation.inspectionPreview.before.schema, 'FAIL');
       assert.equal(replay.recommendation.inspectionPreview.after.schema, 'PASS');
       assert.equal(replay.recommendation.inspectionPreview.after.changesApplied, false);
+      assert.match(replay.outcomeSummary.validation, /schema FAIL → PASS in staging/);
+      assert.equal(replay.outcomeSummary.approvalState, 'NEEDS_EVIDENCE');
       assert.equal(replay.approval.state, 'NEEDS_EVIDENCE');
       await request(`${path}/decision`, { body: review, status: 409 });
       assert.equal(JSON.stringify(store.snapshot()), beforeSchemaReview, 'Schema preview changed live foundry records');

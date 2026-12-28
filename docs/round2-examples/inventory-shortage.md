@@ -1,8 +1,17 @@
-# MetalliSense approval package d211a490-5481-43d2-aa45-a589e9479a74
+# MetalliSense approval package c72eed4d-7f3f-4cfd-b4ab-2ebaa2480d05
 
 Heat **H-1059**, grade **SG-IRON**, target **1020 kg**.
 Gate **G-H-1059-1** · **HOLD** · Review **PENDING_REVIEW**.
-Package current: **yes**. Created 2026-12-28T14:08:34.908Z. Expires 2026-12-28T14:38:34.864Z.
+Package current: **yes**. Created 2026-12-28T14:15:25.945Z. Expires 2026-12-28T14:45:25.913Z.
+
+## Outcome summary
+
+- Cause (high confidence): A ledger movement reduced previously sufficient stock below the charge requirement, and the reconstructed balance matches the gate. The requested mass exceeded the available stock.
+- Evidence: E5, E4, E1, E2
+- Proposed next step: Draft passed the available local checks. Review the remaining validation before any operational decision.
+- Validation: stock FAIL → PASS
+- Still required: Independent risk assessment · Physical verification and reviewer confirmation of current lot availability
+- Review: PENDING_REVIEW. Recorded gate: HOLD. Changes applied: no.
 
 ## Diagnosis and evidence
 
@@ -10,11 +19,11 @@ incident · high severity · high confidence
 
 - Stock movement: A ledger movement reduced previously sufficient stock below the charge requirement, and the reconstructed balance matches the gate. (E5, E4, E1, E2)
 - Inventory: The requested mass exceeded the available stock. (E1, E2)
-- E1 | premelt/heats/H-1059/gate/G-H-1059-1 | 2026-12-28T14:08:34.864Z | {"decision":"HOLD","stale":false,"validUntil":"2026-12-28T14:38:34.864Z"}
-- E2 | premelt/heats/H-1059/gate/G-H-1059-1/checks/stock | 2026-12-28T14:08:34.864Z | {"kind":"stock_shortage","lotId":"PIG-0923","actual":360,"limit":400}
-- E3 | premelt/heats/H-1059/materials/ledger | 2026-12-28T14:08:34.897Z | {"kind":"material_ledger","lotId":"PIG-0923","exists":true,"availableKg":360,"releaseStatus":"RELEASED"}
-- E4 | premelt/heats/H-1059/materials/movement-replay | 2026-12-28T14:08:34.898Z | {"kind":"stock_movement_replay","lotId":"PIG-0923","entries":2,"balanceAtGateKg":360,"requiredKg":400}
-- E5 | premelt/heats/H-1059/materials/movement | 2026-12-28T14:08:34.853Z | {"kind":"stock_threshold_crossing","lotId":"PIG-0923","movementId":"MV-02713","type":"ADJUST","beforeKg":500,"afterKg":360,"changeKg":-140,"requiredKg":400}
+- E1 | premelt/heats/H-1059/gate/G-H-1059-1 | 2026-12-28T14:15:25.913Z | {"decision":"HOLD","stale":false,"validUntil":"2026-12-28T14:45:25.913Z"}
+- E2 | premelt/heats/H-1059/gate/G-H-1059-1/checks/stock | 2026-12-28T14:15:25.913Z | {"kind":"stock_shortage","lotId":"PIG-0923","actual":360,"limit":400}
+- E3 | premelt/heats/H-1059/materials/ledger | 2026-12-28T14:15:25.938Z | {"kind":"material_ledger","lotId":"PIG-0923","exists":true,"availableKg":360,"releaseStatus":"RELEASED"}
+- E4 | premelt/heats/H-1059/materials/movement-replay | 2026-12-28T14:15:25.939Z | {"kind":"stock_movement_replay","lotId":"PIG-0923","entries":2,"balanceAtGateKg":360,"requiredKg":400}
+- E5 | premelt/heats/H-1059/materials/movement | 2026-12-28T14:15:25.898Z | {"kind":"stock_threshold_crossing","lotId":"PIG-0923","movementId":"MV-02713","type":"ADJUST","beforeKg":500,"afterKg":360,"changeKg":-140,"requiredKg":400}
 
 ## Recommendation and impact
 
@@ -96,11 +105,11 @@ Execution permission: none. Reviewer identity: self-attested for the local demo.
 
 ## Timeline
 
-- 2026-12-28T14:08:34.853Z | E5 | premelt/heats/H-1059/materials/movement
-- 2026-12-28T14:08:34.864Z | E1 | premelt/heats/H-1059/gate/G-H-1059-1
-- 2026-12-28T14:08:34.864Z | E2 | premelt/heats/H-1059/gate/G-H-1059-1/checks/stock
-- 2026-12-28T14:08:34.897Z | E3 | premelt/heats/H-1059/materials/ledger
-- 2026-12-28T14:08:34.898Z | E4 | premelt/heats/H-1059/materials/movement-replay
+- 2026-12-28T14:15:25.898Z | E5 | premelt/heats/H-1059/materials/movement
+- 2026-12-28T14:15:25.913Z | E1 | premelt/heats/H-1059/gate/G-H-1059-1
+- 2026-12-28T14:15:25.913Z | E2 | premelt/heats/H-1059/gate/G-H-1059-1/checks/stock
+- 2026-12-28T14:15:25.938Z | E3 | premelt/heats/H-1059/materials/ledger
+- 2026-12-28T14:15:25.939Z | E4 | premelt/heats/H-1059/materials/movement-replay
 
 ## Trace and usage
 
@@ -109,7 +118,7 @@ Execution permission: none. Reviewer identity: self-attested for the local demo.
 - materials/movement-replay: ok (E4)
 - materials/movement: ok (E5)
 - stock: ok (E2)
-- 2026-12-28T14:08:34.908Z | DIAGNOSIS_CAPTURED | G-H-1059-1
-- 2026-12-28T14:08:34.908Z | DRAFT_VALIDATION | LOCAL_CHECKS_PASSED
-- 2026-12-28T14:08:34.908Z | STOPPED_AT_REVIEW | PENDING_REVIEW
+- 2026-12-28T14:15:25.945Z | DIAGNOSIS_CAPTURED | G-H-1059-1
+- 2026-12-28T14:15:25.945Z | DRAFT_VALIDATION | LOCAL_CHECKS_PASSED
+- 2026-12-28T14:15:25.945Z | STOPPED_AT_REVIEW | PENDING_REVIEW
 External calls: 0. Model tokens: 0.

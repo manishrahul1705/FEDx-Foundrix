@@ -8,6 +8,7 @@ Run from the repository root with Node.js 22.12 or later:
 
     npm ci --prefix MetalliSense_Backend_Simple
     npm run --prefix MetalliSense_Backend_Simple verify:round2
+    npm run --prefix MetalliSense_Backend_Simple verify:unseen
     npm run --prefix MetalliSense_Backend_Simple verify:round2 -- --demo
 
 [Design document](docs/MetalliSense-FedEx-Round-2-Design.pdf) · [Demo and API guide](docs/FEDEx-ROUND2.md) · [Usage declaration](docs/FEDEx-ROUND2-USAGE.md) · [Example packages](docs/round2-examples/)

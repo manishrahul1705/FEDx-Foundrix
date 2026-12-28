@@ -10,12 +10,15 @@ Run these commands from the project root. Use `npm.cmd` if PowerShell blocks `np
 npm --prefix MetalliSense_Backend_Simple ci
 npm --prefix MetalliSense_Backend_Simple run verify:round1
 npm --prefix MetalliSense_Backend_Simple run verify:round2
+npm --prefix MetalliSense_Backend_Simple run verify:unseen
 npm --prefix MetalliSense_Backend_Simple run verify:round2 -- --demo=schema
 npm --prefix MetalliSense_Backend_Simple run verify:round2 -- --demo=inspection
 npm --prefix MetalliSense_Backend_Simple run verify:round2 -- --demo
 ```
 
 The demo starts the existing Express routes on loopback with the project's seeded stock and heats. A local fixture answers the normal gate's risk assessment request. Investigating a recorded gate and generating its package make zero external calls and use zero model tokens. The demo needs no provider keys and uses synthetic foundry records.
+
+`verify:unseen` runs all eight independent scenarios through the local API and exits with a nonzero status if any fail. Approval reports start with a short outcome summary that links the leading causes to evidence and shows the validation result, remaining checks, and approval state.
 
 [Runtime and usage declaration](FEDEx-ROUND2-USAGE.md) · [Exported example packages](round2-examples/)
 
