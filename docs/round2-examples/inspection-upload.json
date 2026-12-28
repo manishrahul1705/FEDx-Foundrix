@@ -1,0 +1,362 @@
+{
+  "packageId": "bb73db9c-9e7a-45b4-b441-7005587f4750",
+  "heatId": "H-1054",
+  "gateId": "G-H-1054-1",
+  "grade": "SG-IRON",
+  "targetKg": 1000,
+  "createdAt": "2026-12-28T04:26:15.889Z",
+  "expiresAt": "2026-12-28T04:56:15.881Z",
+  "diagnosis": {
+    "signal": {
+      "heatId": "H-1054",
+      "gateId": "G-H-1054-1",
+      "observedAt": "2026-12-28T04:26:15.881Z"
+    },
+    "classification": "incident",
+    "severity": "high",
+    "confidence": "high",
+    "domains": [
+      "Material release",
+      "Inspection ingestion",
+      "Yard inspection",
+      "Chemistry prediction"
+    ],
+    "causes": [
+      {
+        "domain": "Material release",
+        "statement": "The lot was ineligible for charging at the recorded gate check.",
+        "evidenceIds": [
+          "E1",
+          "E2"
+        ]
+      },
+      {
+        "domain": "Inspection ingestion",
+        "statement": "The upload was rejected and the session index had no accepted inspection at the time of the HOLD.",
+        "evidenceIds": [
+          "E6",
+          "E5",
+          "E1",
+          "E4"
+        ]
+      },
+      {
+        "domain": "Yard inspection",
+        "statement": "The gate found no handheld inspection for a required lot.",
+        "evidenceIds": [
+          "E1",
+          "E4"
+        ]
+      },
+      {
+        "domain": "Chemistry prediction",
+        "statement": "The predicted concentration exceeded the recorded grade limit.",
+        "evidenceIds": [
+          "E1",
+          "E7",
+          "E8"
+        ]
+      }
+    ],
+    "hypotheses": [
+      {
+        "statement": "The material ledger corroborates the recorded blocker.",
+        "result": "supported",
+        "evidenceIds": [
+          "E1",
+          "E2",
+          "E3"
+        ]
+      },
+      {
+        "statement": "An accepted inspection was already available to the gate.",
+        "result": "ruled_out",
+        "evidenceIds": [
+          "E1",
+          "E4",
+          "E5"
+        ]
+      },
+      {
+        "statement": "An inspection upload was rejected before the gate check.",
+        "result": "supported",
+        "evidenceIds": [
+          "E6",
+          "E1",
+          "E4"
+        ]
+      }
+    ],
+    "gaps": [
+      "Chemistry findings are predictions from charge inputs. Confirm measured composition independently."
+    ],
+    "evidence": [
+      {
+        "id": "E1",
+        "source": "premelt/heats/H-1054/gate/G-H-1054-1",
+        "at": "2026-12-28T04:26:15.881Z",
+        "data": {
+          "decision": "HOLD",
+          "stale": false,
+          "validUntil": "2026-12-28T04:56:15.881Z"
+        }
+      },
+      {
+        "id": "E2",
+        "source": "premelt/heats/H-1054/gate/G-H-1054-1/checks/lot_status",
+        "at": "2026-12-28T04:26:15.881Z",
+        "data": {
+          "kind": "lot_status",
+          "lotId": "SCR-0913",
+          "lotStatus": "AWAITING_QA"
+        }
+      },
+      {
+        "id": "E3",
+        "source": "premelt/heats/H-1054/materials/ledger",
+        "at": "2026-12-28T04:26:15.888Z",
+        "data": {
+          "kind": "material_ledger",
+          "lotId": "SCR-0913",
+          "exists": true,
+          "availableKg": 8000,
+          "releaseStatus": "AWAITING_QA"
+        }
+      },
+      {
+        "id": "E4",
+        "source": "premelt/heats/H-1054/gate/G-H-1054-1/checks/yard_inspection",
+        "at": "2026-12-28T04:26:15.881Z",
+        "data": {
+          "kind": "inspection_missing",
+          "lotId": "SCR-0913"
+        }
+      },
+      {
+        "id": "E5",
+        "source": "premelt/heats/H-1054/gun/session-index",
+        "at": "2026-12-28T04:26:15.888Z",
+        "data": {
+          "kind": "inspection_session_index",
+          "lotId": "SCR-0913",
+          "recordedByGate": 0,
+          "legacyTimestampUnknown": false
+        }
+      },
+      {
+        "id": "E6",
+        "source": "premelt/heats/H-1054/gun/import-audit",
+        "at": "2026-12-28T04:26:15.865Z",
+        "data": {
+          "kind": "inspection_import_rejected",
+          "lotId": "SCR-0913",
+          "code": "MALFORMED_CSV"
+        }
+      },
+      {
+        "id": "E7",
+        "source": "premelt/heats/H-1054/gate/G-H-1054-1/checks/residuals",
+        "at": "2026-12-28T04:26:15.881Z",
+        "data": {
+          "kind": "chemistry",
+          "actual": 0.097,
+          "limit": 0.08,
+          "element": "Cr",
+          "basis": "prediction"
+        }
+      },
+      {
+        "id": "E8",
+        "source": "premelt/heats/H-1054/gate/G-H-1054-1/prediction/sources/Cr",
+        "at": "2026-12-28T04:26:15.881Z",
+        "data": {
+          "element": "Cr",
+          "contributors": [
+            {
+              "lotId": "SCR-0913",
+              "sharePct": 100
+            }
+          ]
+        }
+      }
+    ],
+    "trace": [
+      {
+        "read": "gate",
+        "status": "ok",
+        "evidenceIds": [
+          "E1"
+        ]
+      },
+      {
+        "read": "materials/ledger",
+        "status": "ok",
+        "evidenceIds": [
+          "E3"
+        ]
+      },
+      {
+        "read": "lot_status",
+        "status": "ok",
+        "evidenceIds": [
+          "E2"
+        ]
+      },
+      {
+        "read": "gun/session-index",
+        "status": "ok",
+        "evidenceIds": [
+          "E5"
+        ]
+      },
+      {
+        "read": "gun/import-audit",
+        "status": "ok",
+        "evidenceIds": [
+          "E6"
+        ]
+      },
+      {
+        "read": "yard_inspection",
+        "status": "ok",
+        "evidenceIds": [
+          "E4"
+        ]
+      },
+      {
+        "read": "residuals",
+        "status": "ok",
+        "evidenceIds": [
+          "E7",
+          "E8"
+        ]
+      }
+    ],
+    "timeline": [
+      {
+        "evidenceId": "E6",
+        "source": "premelt/heats/H-1054/gun/import-audit",
+        "at": "2026-12-28T04:26:15.865Z"
+      },
+      {
+        "evidenceId": "E1",
+        "source": "premelt/heats/H-1054/gate/G-H-1054-1",
+        "at": "2026-12-28T04:26:15.881Z"
+      },
+      {
+        "evidenceId": "E2",
+        "source": "premelt/heats/H-1054/gate/G-H-1054-1/checks/lot_status",
+        "at": "2026-12-28T04:26:15.881Z"
+      },
+      {
+        "evidenceId": "E4",
+        "source": "premelt/heats/H-1054/gate/G-H-1054-1/checks/yard_inspection",
+        "at": "2026-12-28T04:26:15.881Z"
+      },
+      {
+        "evidenceId": "E7",
+        "source": "premelt/heats/H-1054/gate/G-H-1054-1/checks/residuals",
+        "at": "2026-12-28T04:26:15.881Z"
+      },
+      {
+        "evidenceId": "E8",
+        "source": "premelt/heats/H-1054/gate/G-H-1054-1/prediction/sources/Cr",
+        "at": "2026-12-28T04:26:15.881Z"
+      },
+      {
+        "evidenceId": "E3",
+        "source": "premelt/heats/H-1054/materials/ledger",
+        "at": "2026-12-28T04:26:15.888Z"
+      },
+      {
+        "evidenceId": "E5",
+        "source": "premelt/heats/H-1054/gun/session-index",
+        "at": "2026-12-28T04:26:15.888Z"
+      }
+    ],
+    "usage": {
+      "strategy": "bounded evidence-driven investigation",
+      "externalCalls": 0,
+      "modelTokens": 0,
+      "evidenceReads": 7
+    }
+  },
+  "recommendation": {
+    "evaluated": 0,
+    "draft": null,
+    "actions": [
+      {
+        "owner": "Yard data steward",
+        "evidenceIds": [
+          "E6"
+        ],
+        "recommendation": "Obtain a corrected device export and validate its CSV structure in staging.",
+        "impact": "Restores the evidence path for the affected inspection.",
+        "risk": "A corrected file could still carry readings from the wrong lot or incomplete measurements.",
+        "validation": "Confirm the lot identifier, required columns, and a single complete session in staging before requesting review.",
+        "rollback": "Discard the staged export and keep the charge on HOLD."
+      }
+    ],
+    "reason": "Resolve the missing evidence or failed assessment before proposing a charge revision."
+  },
+  "impact": {
+    "heatId": "H-1054",
+    "recordedGate": "HOLD",
+    "proposedStockDelta": [],
+    "stockReserved": false,
+    "changesApplied": false
+  },
+  "risks": [
+    "Predicted chemistry depends on lot inputs and recovery assumptions.",
+    "Stock availability is a point-in-time check and does not reserve material.",
+    "An external risk assessment and physical validation remain pending."
+  ],
+  "validationPlan": [
+    "Resolve the evidence gaps with the source owner, obtain a new gate result, and regenerate the package."
+  ],
+  "rollback": [
+    "Reject or return the package to discard the draft. The original charge and HOLD remain in place.",
+    "If the source state changes, run a fresh gate check and regenerate the package."
+  ],
+  "approval": {
+    "state": "RETURNED",
+    "executionAllowed": false,
+    "identityMode": "local_demo_self_attested",
+    "decision": {
+      "action": "return",
+      "at": "2026-12-28T04:26:15.907Z",
+      "reviewerRef": "reviewer-1",
+      "reasonRecorded": true
+    }
+  },
+  "trace": [
+    {
+      "at": "2026-12-28T04:26:15.889Z",
+      "event": "DIAGNOSIS_CAPTURED",
+      "gateId": "G-H-1054-1"
+    },
+    {
+      "at": "2026-12-28T04:26:15.889Z",
+      "event": "DRAFT_VALIDATION",
+      "evaluated": 0,
+      "result": "WITHHELD"
+    },
+    {
+      "at": "2026-12-28T04:26:15.889Z",
+      "event": "STOPPED_AT_REVIEW",
+      "state": "NEEDS_EVIDENCE"
+    },
+    {
+      "at": "2026-12-28T04:26:15.907Z",
+      "event": "HUMAN_DECISION_RECORDED",
+      "action": "return",
+      "state": "RETURNED"
+    }
+  ],
+  "usage": {
+    "externalCalls": 0,
+    "modelTokens": 0,
+    "candidatePreviews": 0
+  },
+  "current": true
+}
