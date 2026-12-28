@@ -12,6 +12,16 @@ Run from the repository root with Node.js 22.12 or later:
 
 [Design document](docs/MetalliSense-FedEx-Round-2-Design.pdf) · [Demo and API guide](docs/FEDEx-ROUND2.md) · [Usage declaration](docs/FEDEx-ROUND2-USAGE.md) · [Example packages](docs/round2-examples/)
 
+### Round 2 evaluation evidence
+
+| Criterion | Reproducible evidence |
+| --- | --- |
+| Detect and investigate | The verifier tests a healthy signal, a recorded HOLD, a rejected upload, an inventory shortage, and assessment failures. The reports include facts, hypothesis outcomes, and a timeline. |
+| Diagnose beyond the initial alert | The [inventory example](docs/round2-examples/inventory-shortage.json) replays the ledger and identifies the movement that crossed the charge threshold. The [inspection example](docs/round2-examples/inspection-upload.json) compares upload and session records. |
+| Recommend and validate | The [charge example](docs/round2-examples/charge-review.json) includes candidate results, impact, risks, independent validation, and rollback. |
+| Stop at human approval | The verifier records a decision and compares the complete foundry snapshot before and after. It checks that stale or conflicting evidence blocks approval. |
+| Review live | Run the default charge demo, or pass `--demo=inspection` or `--demo=inventory` in place of `--demo`. The demo uses synthetic records and a loopback assessment fixture. |
+
 ## Round 1 investigation
 
 **IIT Madras–FedEx SMART Center Hackathon · Round 1**

@@ -1,16 +1,16 @@
 {
-  "packageId": "967f8136-d243-4656-9e1c-347f6cdc5b4b",
+  "packageId": "2719d1de-10dd-4c82-b732-0d178811e3d3",
   "heatId": "H-1051",
   "gateId": "G-H-1051-3",
   "grade": "SG-IRON",
   "targetKg": 1020,
-  "createdAt": "2026-12-28T04:26:16.017Z",
-  "expiresAt": "2026-12-28T04:56:16.005Z",
+  "createdAt": "2026-12-28T04:47:08.753Z",
+  "expiresAt": "2026-12-28T05:17:08.687Z",
   "diagnosis": {
     "signal": {
       "heatId": "H-1051",
       "gateId": "G-H-1051-3",
-      "observedAt": "2026-12-28T04:26:16.005Z"
+      "observedAt": "2026-12-28T04:47:08.687Z"
     },
     "classification": "incident",
     "severity": "high",
@@ -49,6 +49,7 @@
         ]
       }
     ],
+    "conflicts": [],
     "gaps": [
       "Dependency availability explains the failed check. Its internal failure reason requires service telemetry."
     ],
@@ -56,17 +57,17 @@
       {
         "id": "E1",
         "source": "premelt/heats/H-1051/gate/G-H-1051-3",
-        "at": "2026-12-28T04:26:16.005Z",
+        "at": "2026-12-28T04:47:08.687Z",
         "data": {
           "decision": "HOLD",
           "stale": false,
-          "validUntil": "2026-12-28T04:56:16.005Z"
+          "validUntil": "2026-12-28T05:17:08.687Z"
         }
       },
       {
         "id": "E2",
         "source": "premelt/heats/H-1051/gate/G-H-1051-3/checks/ai_assessment",
-        "at": "2026-12-28T04:26:16.005Z",
+        "at": "2026-12-28T04:47:08.687Z",
         "data": {
           "kind": "dependency_unavailable"
         }
@@ -74,12 +75,12 @@
       {
         "id": "E3",
         "source": "premelt/heats/H-1051/assessment/request-receipt",
-        "at": "2026-12-28T04:26:16.005Z",
+        "at": "2026-12-28T04:47:08.687Z",
         "data": {
           "kind": "assessment_request_receipt",
           "outcome": "RESPONSE_CONTRACT",
           "httpStatus": 200,
-          "durationMs": 10
+          "durationMs": 15
         }
       }
     ],
@@ -110,17 +111,17 @@
       {
         "evidenceId": "E1",
         "source": "premelt/heats/H-1051/gate/G-H-1051-3",
-        "at": "2026-12-28T04:26:16.005Z"
+        "at": "2026-12-28T04:47:08.687Z"
       },
       {
         "evidenceId": "E2",
         "source": "premelt/heats/H-1051/gate/G-H-1051-3/checks/ai_assessment",
-        "at": "2026-12-28T04:26:16.005Z"
+        "at": "2026-12-28T04:47:08.687Z"
       },
       {
         "evidenceId": "E3",
         "source": "premelt/heats/H-1051/assessment/request-receipt",
-        "at": "2026-12-28T04:26:16.005Z"
+        "at": "2026-12-28T04:47:08.687Z"
       }
     ],
     "usage": {
@@ -175,18 +176,18 @@
   },
   "trace": [
     {
-      "at": "2026-12-28T04:26:16.017Z",
+      "at": "2026-12-28T04:47:08.753Z",
       "event": "DIAGNOSIS_CAPTURED",
       "gateId": "G-H-1051-3"
     },
     {
-      "at": "2026-12-28T04:26:16.017Z",
+      "at": "2026-12-28T04:47:08.753Z",
       "event": "DRAFT_VALIDATION",
       "evaluated": 0,
       "result": "WITHHELD"
     },
     {
-      "at": "2026-12-28T04:26:16.017Z",
+      "at": "2026-12-28T04:47:08.753Z",
       "event": "STOPPED_AT_REVIEW",
       "state": "NEEDS_EVIDENCE"
     }

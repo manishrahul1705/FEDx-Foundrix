@@ -250,7 +250,7 @@ function renderReport(record) {
   for (const action of recommendation.actions || []) lines.push('', `**${escape(action.owner)}** (${escape(action.evidenceIds.join(', '))})`,
     ...bullets([action.recommendation, `Impact: ${action.impact}`, `Risk: ${action.risk}`,
       `Validation: ${action.validation}`, `Rollback: ${action.rollback}`]));
-  if (draft) lines.push('', `Draft source: ${escape(draft.source.type)} ${escape(draft.source.heatId)}`,
+  if (draft) lines.push('', `Draft source: ${escape(draft.source.type)} ${escape(draft.source.heatId)}`.trimEnd(),
     ...bullets(draft.changes.map(change => `${change.lotId}: ${change.beforeKg} kg → ${change.afterKg} kg`)),
     '', '## Validation preview', '',
     `Local result: ${draft.validation.status}. External risk: ${draft.validation.externalRiskAssessment}. Physical validation: ${draft.validation.physicalValidation}.`,

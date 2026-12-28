@@ -10,6 +10,7 @@ Run these commands from the project root. Use `npm.cmd` if PowerShell blocks `np
 npm --prefix MetalliSense_Backend_Simple ci
 npm --prefix MetalliSense_Backend_Simple run verify:round1
 npm --prefix MetalliSense_Backend_Simple run verify:round2
+npm --prefix MetalliSense_Backend_Simple run verify:round2 -- --demo=inspection
 npm --prefix MetalliSense_Backend_Simple run verify:round2 -- --demo
 ```
 
@@ -20,16 +21,16 @@ The demo starts the existing Express routes on loopback with the project's seede
 1. **Detection.** Run the gate for `H-1053`. The gate records `HOLD`. The investigation identifies `PIG-1053` as quarantined and the sole copper contributor in the recorded prediction. The projected copper is 0.50% against a 0.30% limit.
 2. **Recommendation.** Open the approval package. Show the proposed lot and weight changes, the validation checks and their numeric limits, and the outstanding external risk and physical validation.
 3. **Human review.** Choose `approve`, `reject`, or `return`, then enter a reviewer name and reason. An empty decision leaves the package pending. Show that the heat remains `HOLD` and that the recorded decision reports zero applied changes.
-4. **Failure cases.** Run `verify:round2` for the same acceptance checks, plus a rejected inspection upload traced to the session index, stale review rejection, and dependency responses that fail in different ways. The acceptance checks compare complete foundry snapshots before and after review.
+4. **Failure cases.** Start `--demo=inspection` to see a rejected upload traced to the session index and a review that accepts return or rejection. Start `--demo=inventory` to reproduce a stock shortfall on a newly created lot and trace the exact ledger movement that crossed the required balance. The automated verifier also exercises contradictory source records, stale review rejection, and several assessment failures. It compares complete foundry snapshots before and after review.
 
-To regenerate the example packages, add `-- --export=/absolute/path` to the `verify:round2` command. It writes JSON and Markdown pairs for the charge, inspection upload and assessment contract incidents after the acceptance checks pass.
+To regenerate the example packages, add `-- --export=/absolute/path` to the `verify:round2` command. It writes JSON and Markdown pairs for the charge, inspection upload, stock shortage and assessment contract incidents after the acceptance checks pass.
 
 ## How it works
 
 | Stage | Inputs and outputs |
 |---|---|
 | Observe | Reads the latest gate record, the heat's current fingerprint, and gate expiry. Classifies a current `HOLD` as an incident, `WARN` as a warning, and `GO` as a false alarm. Stale or missing results produce insufficient evidence. |
-| Investigate | Uses the gate signal to select bounded source readers. It corroborates material facts with the ledger, checks competing inspection hypotheses against the upload audit and session index, inspects lab records, and distinguishes assessment transport and response-contract failures. Facts, hypothesis outcomes and timeline entries cite numbered evidence. |
+| Investigate | Uses the gate signal to select bounded source readers. It replays stock movements through the gate time, checks competing inspection hypotheses against the upload audit and session index at the time of the inspection read, inspects lab records, and distinguishes assessment transport and response-contract failures. Facts, hypothesis outcomes and timeline entries cite numbered evidence. Conflicting source records reduce confidence and block a charge draft. |
 | Propose | Evaluates up to 12 same-material replacements and 12 same-grade charge templates against current stock and grade. It favors fewer changed lots, then less mass changed. Withheld drafts include follow-up actions tied to the observed failure, with impact, risk, validation and rollback. |
 | Validate | Reuses local gate checks for charge weight, material release, stock, yard inspection, lab QA, grade ranges and residual chemistry. A draft with local failures or warnings is withheld. The normal gate's external assessment is outside the preview. |
 | Review | Binds the package to the recorded gate, charge, relevant lot versions and stock, and rules. A changed or expired package cannot accept a decision. The review path writes only the separate approval record. The trace records how the investigation reached the approval gate and the decision entered there. |

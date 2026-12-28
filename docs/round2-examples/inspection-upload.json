@@ -1,16 +1,16 @@
 {
-  "packageId": "bb73db9c-9e7a-45b4-b441-7005587f4750",
+  "packageId": "dd287a59-c4fc-4392-a7c4-f5bb6a4d028b",
   "heatId": "H-1054",
   "gateId": "G-H-1054-1",
   "grade": "SG-IRON",
   "targetKg": 1000,
-  "createdAt": "2026-12-28T04:26:15.889Z",
-  "expiresAt": "2026-12-28T04:56:15.881Z",
+  "createdAt": "2026-12-28T04:47:07.927Z",
+  "expiresAt": "2026-12-28T05:17:07.838Z",
   "diagnosis": {
     "signal": {
       "heatId": "H-1054",
       "gateId": "G-H-1054-1",
-      "observedAt": "2026-12-28T04:26:15.881Z"
+      "observedAt": "2026-12-28T04:47:07.838Z"
     },
     "classification": "incident",
     "severity": "high",
@@ -87,6 +87,7 @@
         ]
       }
     ],
+    "conflicts": [],
     "gaps": [
       "Chemistry findings are predictions from charge inputs. Confirm measured composition independently."
     ],
@@ -94,17 +95,17 @@
       {
         "id": "E1",
         "source": "premelt/heats/H-1054/gate/G-H-1054-1",
-        "at": "2026-12-28T04:26:15.881Z",
+        "at": "2026-12-28T04:47:07.838Z",
         "data": {
           "decision": "HOLD",
           "stale": false,
-          "validUntil": "2026-12-28T04:56:15.881Z"
+          "validUntil": "2026-12-28T05:17:07.838Z"
         }
       },
       {
         "id": "E2",
         "source": "premelt/heats/H-1054/gate/G-H-1054-1/checks/lot_status",
-        "at": "2026-12-28T04:26:15.881Z",
+        "at": "2026-12-28T04:47:07.838Z",
         "data": {
           "kind": "lot_status",
           "lotId": "SCR-0913",
@@ -114,7 +115,7 @@
       {
         "id": "E3",
         "source": "premelt/heats/H-1054/materials/ledger",
-        "at": "2026-12-28T04:26:15.888Z",
+        "at": "2026-12-28T04:47:07.922Z",
         "data": {
           "kind": "material_ledger",
           "lotId": "SCR-0913",
@@ -126,7 +127,7 @@
       {
         "id": "E4",
         "source": "premelt/heats/H-1054/gate/G-H-1054-1/checks/yard_inspection",
-        "at": "2026-12-28T04:26:15.881Z",
+        "at": "2026-12-28T04:47:07.838Z",
         "data": {
           "kind": "inspection_missing",
           "lotId": "SCR-0913"
@@ -135,7 +136,7 @@
       {
         "id": "E5",
         "source": "premelt/heats/H-1054/gun/session-index",
-        "at": "2026-12-28T04:26:15.888Z",
+        "at": "2026-12-28T04:47:07.924Z",
         "data": {
           "kind": "inspection_session_index",
           "lotId": "SCR-0913",
@@ -146,7 +147,7 @@
       {
         "id": "E6",
         "source": "premelt/heats/H-1054/gun/import-audit",
-        "at": "2026-12-28T04:26:15.865Z",
+        "at": "2026-12-28T04:47:07.801Z",
         "data": {
           "kind": "inspection_import_rejected",
           "lotId": "SCR-0913",
@@ -156,7 +157,7 @@
       {
         "id": "E7",
         "source": "premelt/heats/H-1054/gate/G-H-1054-1/checks/residuals",
-        "at": "2026-12-28T04:26:15.881Z",
+        "at": "2026-12-28T04:47:07.838Z",
         "data": {
           "kind": "chemistry",
           "actual": 0.097,
@@ -168,7 +169,7 @@
       {
         "id": "E8",
         "source": "premelt/heats/H-1054/gate/G-H-1054-1/prediction/sources/Cr",
-        "at": "2026-12-28T04:26:15.881Z",
+        "at": "2026-12-28T04:47:07.838Z",
         "data": {
           "element": "Cr",
           "contributors": [
@@ -236,42 +237,42 @@
       {
         "evidenceId": "E6",
         "source": "premelt/heats/H-1054/gun/import-audit",
-        "at": "2026-12-28T04:26:15.865Z"
+        "at": "2026-12-28T04:47:07.801Z"
       },
       {
         "evidenceId": "E1",
         "source": "premelt/heats/H-1054/gate/G-H-1054-1",
-        "at": "2026-12-28T04:26:15.881Z"
+        "at": "2026-12-28T04:47:07.838Z"
       },
       {
         "evidenceId": "E2",
         "source": "premelt/heats/H-1054/gate/G-H-1054-1/checks/lot_status",
-        "at": "2026-12-28T04:26:15.881Z"
+        "at": "2026-12-28T04:47:07.838Z"
       },
       {
         "evidenceId": "E4",
         "source": "premelt/heats/H-1054/gate/G-H-1054-1/checks/yard_inspection",
-        "at": "2026-12-28T04:26:15.881Z"
+        "at": "2026-12-28T04:47:07.838Z"
       },
       {
         "evidenceId": "E7",
         "source": "premelt/heats/H-1054/gate/G-H-1054-1/checks/residuals",
-        "at": "2026-12-28T04:26:15.881Z"
+        "at": "2026-12-28T04:47:07.838Z"
       },
       {
         "evidenceId": "E8",
         "source": "premelt/heats/H-1054/gate/G-H-1054-1/prediction/sources/Cr",
-        "at": "2026-12-28T04:26:15.881Z"
+        "at": "2026-12-28T04:47:07.838Z"
       },
       {
         "evidenceId": "E3",
         "source": "premelt/heats/H-1054/materials/ledger",
-        "at": "2026-12-28T04:26:15.888Z"
+        "at": "2026-12-28T04:47:07.922Z"
       },
       {
         "evidenceId": "E5",
         "source": "premelt/heats/H-1054/gun/session-index",
-        "at": "2026-12-28T04:26:15.888Z"
+        "at": "2026-12-28T04:47:07.924Z"
       }
     ],
     "usage": {
@@ -324,30 +325,30 @@
     "identityMode": "local_demo_self_attested",
     "decision": {
       "action": "return",
-      "at": "2026-12-28T04:26:15.907Z",
+      "at": "2026-12-28T04:47:07.957Z",
       "reviewerRef": "reviewer-1",
       "reasonRecorded": true
     }
   },
   "trace": [
     {
-      "at": "2026-12-28T04:26:15.889Z",
+      "at": "2026-12-28T04:47:07.927Z",
       "event": "DIAGNOSIS_CAPTURED",
       "gateId": "G-H-1054-1"
     },
     {
-      "at": "2026-12-28T04:26:15.889Z",
+      "at": "2026-12-28T04:47:07.927Z",
       "event": "DRAFT_VALIDATION",
       "evaluated": 0,
       "result": "WITHHELD"
     },
     {
-      "at": "2026-12-28T04:26:15.889Z",
+      "at": "2026-12-28T04:47:07.927Z",
       "event": "STOPPED_AT_REVIEW",
       "state": "NEEDS_EVIDENCE"
     },
     {
-      "at": "2026-12-28T04:26:15.907Z",
+      "at": "2026-12-28T04:47:07.957Z",
       "event": "HUMAN_DECISION_RECORDED",
       "action": "return",
       "state": "RETURNED"

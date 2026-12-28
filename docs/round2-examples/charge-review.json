@@ -1,16 +1,16 @@
 {
-  "packageId": "ffa329e4-9880-4810-8e30-3840cc1c9da4",
+  "packageId": "a2010484-170e-4747-a889-74ae46b0ac9f",
   "heatId": "H-1053",
   "gateId": "G-H-1053-1",
   "grade": "SG-IRON",
   "targetKg": 1000,
-  "createdAt": "2026-12-28T04:26:15.678Z",
-  "expiresAt": "2026-12-28T04:56:15.596Z",
+  "createdAt": "2026-12-28T04:47:07.010Z",
+  "expiresAt": "2026-12-28T05:17:06.527Z",
   "diagnosis": {
     "signal": {
       "heatId": "H-1053",
       "gateId": "G-H-1053-1",
-      "observedAt": "2026-12-28T04:26:15.596Z"
+      "observedAt": "2026-12-28T04:47:06.527Z"
     },
     "classification": "incident",
     "severity": "high",
@@ -49,6 +49,7 @@
         ]
       }
     ],
+    "conflicts": [],
     "gaps": [
       "Chemistry findings are predictions from charge inputs. Confirm measured composition independently."
     ],
@@ -56,17 +57,17 @@
       {
         "id": "E1",
         "source": "premelt/heats/H-1053/gate/G-H-1053-1",
-        "at": "2026-12-28T04:26:15.596Z",
+        "at": "2026-12-28T04:47:06.527Z",
         "data": {
           "decision": "HOLD",
           "stale": false,
-          "validUntil": "2026-12-28T04:56:15.596Z"
+          "validUntil": "2026-12-28T05:17:06.527Z"
         }
       },
       {
         "id": "E2",
         "source": "premelt/heats/H-1053/gate/G-H-1053-1/checks/lot_status",
-        "at": "2026-12-28T04:26:15.596Z",
+        "at": "2026-12-28T04:47:06.527Z",
         "data": {
           "kind": "lot_status",
           "lotId": "PIG-1053",
@@ -76,7 +77,7 @@
       {
         "id": "E3",
         "source": "premelt/heats/H-1053/materials/ledger",
-        "at": "2026-12-28T04:26:15.631Z",
+        "at": "2026-12-28T04:47:06.619Z",
         "data": {
           "kind": "material_ledger",
           "lotId": "PIG-1053",
@@ -88,7 +89,7 @@
       {
         "id": "E4",
         "source": "premelt/heats/H-1053/gate/G-H-1053-1/checks/residuals",
-        "at": "2026-12-28T04:26:15.596Z",
+        "at": "2026-12-28T04:47:06.527Z",
         "data": {
           "kind": "chemistry",
           "actual": 0.5,
@@ -100,7 +101,7 @@
       {
         "id": "E5",
         "source": "premelt/heats/H-1053/gate/G-H-1053-1/prediction/sources/Cu",
-        "at": "2026-12-28T04:26:15.596Z",
+        "at": "2026-12-28T04:47:06.527Z",
         "data": {
           "element": "Cu",
           "contributors": [
@@ -147,27 +148,27 @@
       {
         "evidenceId": "E1",
         "source": "premelt/heats/H-1053/gate/G-H-1053-1",
-        "at": "2026-12-28T04:26:15.596Z"
+        "at": "2026-12-28T04:47:06.527Z"
       },
       {
         "evidenceId": "E2",
         "source": "premelt/heats/H-1053/gate/G-H-1053-1/checks/lot_status",
-        "at": "2026-12-28T04:26:15.596Z"
+        "at": "2026-12-28T04:47:06.527Z"
       },
       {
         "evidenceId": "E4",
         "source": "premelt/heats/H-1053/gate/G-H-1053-1/checks/residuals",
-        "at": "2026-12-28T04:26:15.596Z"
+        "at": "2026-12-28T04:47:06.527Z"
       },
       {
         "evidenceId": "E5",
         "source": "premelt/heats/H-1053/gate/G-H-1053-1/prediction/sources/Cu",
-        "at": "2026-12-28T04:26:15.596Z"
+        "at": "2026-12-28T04:47:06.527Z"
       },
       {
         "evidenceId": "E3",
         "source": "premelt/heats/H-1053/materials/ledger",
-        "at": "2026-12-28T04:26:15.631Z"
+        "at": "2026-12-28T04:47:06.619Z"
       }
     ],
     "usage": {
@@ -443,30 +444,30 @@
     "identityMode": "local_demo_self_attested",
     "decision": {
       "action": "approve",
-      "at": "2026-12-28T04:26:15.767Z",
+      "at": "2026-12-28T04:47:07.247Z",
       "reviewerRef": "reviewer-1",
       "reasonRecorded": true
     }
   },
   "trace": [
     {
-      "at": "2026-12-28T04:26:15.678Z",
+      "at": "2026-12-28T04:47:07.010Z",
       "event": "DIAGNOSIS_CAPTURED",
       "gateId": "G-H-1053-1"
     },
     {
-      "at": "2026-12-28T04:26:15.678Z",
+      "at": "2026-12-28T04:47:07.010Z",
       "event": "DRAFT_VALIDATION",
       "evaluated": 3,
       "result": "LOCAL_CHECKS_PASSED"
     },
     {
-      "at": "2026-12-28T04:26:15.678Z",
+      "at": "2026-12-28T04:47:07.010Z",
       "event": "STOPPED_AT_REVIEW",
       "state": "PENDING_REVIEW"
     },
     {
-      "at": "2026-12-28T04:26:15.767Z",
+      "at": "2026-12-28T04:47:07.247Z",
       "event": "HUMAN_DECISION_RECORDED",
       "action": "approve",
       "state": "APPROVED_FOR_REVIEW_RECORD"
