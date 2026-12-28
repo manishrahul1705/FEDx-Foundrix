@@ -3,6 +3,7 @@
  * handheld gun inspections, heat planning and the Pre-Melt Gate.
  */
 const express = require('express');
+const { timingSafeEqual } = require('node:crypto');
 const store = require('./store');
 const driQa = require('./driQa');
 const additives = require('./additives');
@@ -11,6 +12,7 @@ const { ingestCsv } = require('./gunIngest');
 const { simulateSession, toCsv, SCENARIOS } = require('./gunSimulator');
 const gate = require('./gateEngine');
 const { investigateHeat } = require('./incidentInvestigation');
+const remediation = require('./remediation');
 const config = require('./config');
 const { lotChemistry } = require('./chemistry');
 const scorecard = require('./supplierScorecard');
@@ -29,6 +31,18 @@ const wrap = (fn) => async (req, res) => {
   }
 };
 const bad = (status, message) => Object.assign(new Error(message), { status });
+
+function requireRemediationReviewer(req) {
+  const configured = process.env.PREMELT_REVIEW_TOKEN;
+  if (configured) {
+    const expected = Buffer.from(`Bearer ${configured}`);
+    const received = Buffer.from(req.get('Authorization') || '');
+    if (expected.length === received.length && timingSafeEqual(expected, received)) return;
+    throw bad(401, 'An authorized reviewer must record this decision');
+  }
+  if (!req.get('Origin') && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) return;
+  throw bad(403, 'Review is limited to the local demo until a reviewer credential is configured');
+}
 
 const sessionSummary = ({ csv, readings, ...s }) => ({ ...s, readingCount: readings.length });
 
@@ -221,9 +235,17 @@ router.get('/gun/sessions/:sessionId/csv', (req, res) => {
 // Real gun export (or any CSV in the same format): text/csv body, or JSON { csv, inspector }
 router.post('/gun/ingest-csv', express.text({ type: ['text/csv', 'text/plain'], limit: '2mb' }), wrap((req) => {
   const csv = typeof req.body === 'string' ? req.body : req.body?.csv;
-  if (!csv) throw bad(400, 'Send the CSV as text/csv, or JSON { "csv": "..." }');
-  const s = ingestCsv(csv, { inspector: req.query.inspector || req.body?.inspector, via: 'CSV_UPLOAD' });
-  return sessionSummary(s);
+  if (typeof csv !== 'string' || !csv.trim()) throw bad(400, 'Send the CSV as text/csv, or JSON { "csv": "..." }');
+  const expectedLotId = req.query.lotId ?? req.body?.lotId;
+  if (expectedLotId !== undefined && !['STEEL_SCRAP', 'CI_SCRAP'].includes(store.getLot(expectedLotId)?.materialType)) {
+    throw bad(400, 'Select a known scrap lot for this inspection import');
+  }
+  try {
+    return sessionSummary(ingestCsv(csv, { inspector: req.query.inspector || req.body?.inspector, via: 'CSV_UPLOAD', expectedLotId }));
+  } catch (error) {
+    if (expectedLotId && error.importCode) store.log('GUN_IMPORT_REJECTED', expectedLotId, 'CSV_UPLOAD', error.importCode);
+    throw error;
+  }
 }));
 
 // ================================================================ heats + gate
@@ -266,6 +288,19 @@ router.get('/heats/:heatId/investigation', wrap((req, res) => {
   if (!heat) throw bad(404, 'Heat not found');
   res.set('Cache-Control', 'no-store');
   return investigateHeat(heat, { stale: !!heat.gate && heat.gate.fingerprint !== gate.fingerprint(heat) });
+}));
+router.use('/heats/:heatId/remediation', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+router.post('/heats/:heatId/remediation', wrap((req) => remediation.create(req.params.heatId)));
+router.get('/heats/:heatId/remediation/:packageId', wrap((req) => remediation.get(req.params.heatId, req.params.packageId)));
+router.get('/heats/:heatId/remediation/:packageId/report', wrap((req, res) => {
+  const pack = remediation.get(req.params.heatId, req.params.packageId);
+  if (req.query.format === 'json') return res.json(pack);
+  if (req.query.format !== undefined && req.query.format !== 'markdown') throw bad(400, 'Choose markdown or json');
+  res.type('text/markdown').send(remediation.renderReport(pack));
+}));
+router.post('/heats/:heatId/remediation/:packageId/decision', wrap((req) => {
+  requireRemediationReviewer(req);
+  return remediation.decide(req.params.heatId, req.params.packageId, req.body);
 }));
 router.get('/heats/:heatId', wrap((req) => {
   const h = store.heats.get(req.params.heatId);

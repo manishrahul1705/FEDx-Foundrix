@@ -1,3 +1,4 @@
+const { sourceReaders, time } = require('./investigationSources');
 const LOT_STATES = new Set(['AWAITING_QA', 'PROVISIONAL', 'QUARANTINED', 'REJECTED', 'CONSUMED']);
 const CHEMISTRY = new Set(['C', 'Si', 'Mn', 'P', 'S', 'Cu', 'Cr', 'Ni', 'Mo', 'Sn']);
 const BLOCKERS = {
@@ -57,22 +58,26 @@ function projectFinding(check, detail) {
   return observation;
 }
 
-function investigateHeat(heat, { stale = false, now = Date.now() } = {}) {
+function investigateHeat(heat, { stale = false, now = Date.now(), readers = sourceReaders } = {}) {
   const evidence = [];
   const trace = [];
   const causes = [];
   const gaps = [];
+  const hypotheses = [];
+  const domains = new Set();
   const gate = heat.gate;
   const heatId = heat.heatId;
   const signal = { heatId, gateId: gate?.gateId ?? null, observedAt: gate?.at ?? null };
-  const record = (path, data) => {
+  const record = (path, data, at = signal.observedAt) => {
     const id = `E${evidence.length + 1}`;
-    evidence.push({ id, source: `premelt/heats/${heatId}/${path}`, at: signal.observedAt, data });
+    evidence.push({ id, source: `premelt/heats/${heatId}/${path}`, at, data });
     return id;
   };
   const finish = (classification, severity, confidence) => ({
-    signal, classification, severity, confidence, causes, gaps, evidence, trace,
-    usage: { strategy: 'bounded gate evidence rules', externalCalls: 0, evidenceReads: trace.length },
+    signal, classification, severity, confidence, domains: [...domains], causes, hypotheses, gaps, evidence, trace,
+    timeline: evidence.filter(item => Number.isFinite(time(item.at))).map(({ id, source, at }) => ({ evidenceId: id, source, at }))
+      .sort((a, b) => time(a.at) - time(b.at)),
+    usage: { strategy: 'bounded evidence-driven investigation', externalCalls: 0, modelTokens: 0, evidenceReads: trace.length },
   });
   if (!gate) {
     gaps.push('No gate result has been recorded for this heat.');
@@ -91,6 +96,7 @@ function investigateHeat(heat, { stale = false, now = Date.now() } = {}) {
     return finish('insufficient_evidence', 'unknown', 'low');
   }
   if (gate.decision !== 'HOLD') {
+    for (const item of gate.checks || []) if (item.status === 'WARN') domains.add(item.id);
     return finish(gate.decision === 'GO' ? 'false_alarm' : 'warning', gate.decision === 'GO' ? 'none' : 'moderate', 'high');
   }
   const failed = (gate.checks || []).filter(check => check.status === 'FAIL');
@@ -109,6 +115,18 @@ function investigateHeat(heat, { stale = false, now = Date.now() } = {}) {
       references.push(id);
       const [domain, statement] = BLOCKERS[finding.kind];
       const evidenceIds = [gateRef, id];
+      const cause = (causeDomain, summary, refs) => {
+        domains.add(causeDomain);
+        causes.push({ domain: causeDomain, statement: summary, evidenceIds: refs });
+      };
+      for (const reader of readers) reader({ finding, gate, detail, baseline: evidenceIds, cause,
+        hypothesis: (statement, result, refs) => hypotheses.push({ statement, result, evidenceIds: refs }),
+        read: (source, data, at) => {
+          const ref = record(source, data, at);
+          trace.push({ read: source, status: 'ok', evidenceIds: [ref] });
+          return ref;
+        },
+      });
       if (finding.element) {
         const contributors = gate.prediction?.sources?.[finding.element] || [];
         const lots = contributors.slice(0, 5).filter(lot =>
@@ -122,7 +140,7 @@ function investigateHeat(heat, { stale = false, now = Date.now() } = {}) {
           references.push(source);
         }
       }
-      causes.push({ domain, statement, evidenceIds });
+      cause(domain, statement, evidenceIds);
     }
     if (!details.length || details.length > 50) unresolvedChecks.add(checkId);
     trace.push({ read: checkId, status: references.length ? 'ok' : 'incomplete', evidenceIds: references });

@@ -47,6 +47,11 @@ function fingerprint(heat) {
   return crypto.createHash('sha1').update(raw).digest('hex').slice(0, 16);
 }
 
+function rulesFingerprint(grade) {
+  const rules = { spec: specFor(grade), residuals: RESIDUAL_LIMITS[grade.toUpperCase()], settings };
+  return crypto.createHash('sha256').update(JSON.stringify(rules)).digest('hex');
+}
+
 function check(id, title, status, summary, details = []) {
   return { id, title, status, summary, details };
 }
@@ -107,7 +112,12 @@ function yardInspectionCheck(lines) {
   if (!scrap.length) return check('yard_inspection', 'Handheld XRF/LIBS inspection', 'SKIP', 'No scrap in this charge');
   const details = scrap.map(({ lot }) => {
     const s = store.sessions.list(lot.lotId)[0];
-    if (!s) return { lotId: lot.lotId, status: 'FAIL', fact: 'inspection_missing', text: `${lot.lotId}: never inspected with the handheld gun` };
+    if (!s) {
+      const attempt = store.audit().find((event) => event.type === 'GUN_IMPORT_REJECTED' && event.ref === lot.lotId);
+      return { lotId: lot.lotId, status: 'FAIL', fact: 'inspection_missing',
+        importFailure: attempt && { at: attempt.at, code: attempt.detail },
+        text: `${lot.lotId}: never inspected with the handheld gun` };
+    }
     const e = s.evidence;
     const text = `${lot.lotId}: ${s.device} ${s.sessionId}, ${e.reliable}/${e.piecesTested} reliable readings, Cu-high ${e.cuHigh}, stainless ${e.stainless}, alloy ${e.alloySteel} → ${s.decision.status}`;
     const status = s.decision.status === 'RELEASED' ? 'PASS' : s.decision.status === 'RESTRICTED' ? 'WARN' : 'FAIL';
@@ -195,18 +205,31 @@ async function aiCheck(grade, pred) {
   ['Fe', ...SPEC_ELEMENTS].forEach((el) => { composition[el] = pred.composition[el]; });
   SPEC_ELEMENTS.forEach((el) => { uncertainty[el] = pred.sigma[el]; });
 
+  const startedAt = new Date();
+  const receipt = (outcome, status) => ({ startedAt, endedAt: new Date(), outcome, ...(status ? { status } : {}) });
+  const unavailable = (reason, telemetry) => {
+    const st = settings.aiRequired ? 'FAIL' : 'WARN';
+    return { ai: null, check: { ...check('ai_assessment', 'AI off-spec risk', st,
+      `AI assessment unavailable (${reason}).${settings.aiRequired ? ' Fail-safe: furnace start stays locked until the AI service answers or an engineer overrides.' : ''}`),
+    fact: 'dependency_unavailable', telemetry } };
+  };
+  const validRisk = (result) => Number.isFinite(result?.risk) && result.risk >= 0 && result.risk <= 1 &&
+    Array.isArray(result.drivers);
   let ai;
+  let responseStatus;
   try {
     const r = await axios.post(`${AGENT_URL}/premelt/assess`, { grade, composition, uncertainty }, { timeout: settings.aiTimeoutMs });
     ai = r.data;
+    responseStatus = r.status;
   } catch (e) {
-    const reason = e.response?.data?.detail || e.response?.data?.error || e.message;
-    const st = settings.aiRequired ? 'FAIL' : 'WARN';
-    return {
-      ai: null,
-      check: { ...check('ai_assessment', 'AI off-spec risk', st,
-        `AI assessment unavailable (${reason}).${settings.aiRequired ? ' Fail-safe: furnace start stays locked until the AI service answers or an engineer overrides.' : ''}`), fact: 'dependency_unavailable' },
-    };
+    const status = e.response?.status;
+    const outcome = status ? 'HTTP_ERROR' : ['ECONNABORTED', 'ETIMEDOUT'].includes(e.code) ? 'TIMEOUT' : 'CONNECTION_ERROR';
+    return unavailable(status ? `HTTP ${status}` : outcome, receipt(outcome, status));
+  }
+  const band = ai?.before_correction?.risk_band_p10_p90;
+  if (!validRisk(ai?.before_correction) || (ai.after_correction != null && !validRisk(ai.after_correction)) ||
+      !Array.isArray(band) || band.length !== 2 || !band.every(Number.isFinite)) {
+    return unavailable('invalid response contract', receipt('RESPONSE_CONTRACT', responseStatus));
   }
 
   const before = ai.before_correction.risk;
@@ -245,17 +268,12 @@ async function aiCheck(grade, pred) {
     summary += ` Alloy recommendation confidence is low (${pct(ai.correction.confidence)}).`;
   }
   return { ai, check: { ...check('ai_assessment', 'AI off-spec risk', st, summary, details),
-    fact: 'risk_assessment', actual: after, limit: settings.aiHoldRisk } };
+    fact: 'risk_assessment', actual: after, limit: settings.aiHoldRisk, telemetry: receipt('USABLE_RESPONSE', responseStatus) } };
 }
 
 // ------------------------------------------------------------------ run
-async function runGate(heatId, { by } = {}) {
-  const heat = store.heats.get(heatId);
-  if (!heat) throw err(404, `Heat ${heatId} not found`);
-  if (heat.status !== 'PLANNED') throw err(409, `Heat ${heatId} is ${heat.status}; the gate runs before melting`);
-  const spec = specFor(heat.grade);
+function evaluateCharge(heat, spec = specFor(heat.grade)) {
   if (!spec) throw err(400, `No specification for grade ${heat.grade}`);
-  const observedFingerprint = fingerprint(heat);
 
   const lines = heat.charge.map((l) => ({ lotId: l.lotId, kg: Number(l.kg), lot: store.getLot(l.lotId) }));
   const totalKg = lines.reduce((s, l) => s + l.kg, 0);
@@ -269,11 +287,24 @@ async function runGate(heatId, { by } = {}) {
   ];
 
   const prediction = predictMeltdown(lines.filter((l) => l.lot));
-  let ai = null;
-  let suggestedAdditions = [];
   if (prediction) {
     checks.push(specCheck(prediction, spec));
     checks.push(residualCheck(prediction, heat.grade));
+  }
+  return { checks, prediction, totalKg };
+}
+
+async function runGate(heatId, { by } = {}) {
+  const heat = store.heats.get(heatId);
+  if (!heat) throw err(404, `Heat ${heatId} not found`);
+  if (heat.status !== 'PLANNED') throw err(409, `Heat ${heatId} is ${heat.status}; the gate runs before melting`);
+  const spec = specFor(heat.grade);
+  const observedFingerprint = fingerprint(heat);
+  const observedRules = rulesFingerprint(heat.grade);
+  const { checks, prediction } = evaluateCharge(heat, spec);
+  let ai = null;
+  let suggestedAdditions = [];
+  if (prediction) {
     const a = await aiCheck(heat.grade, prediction);
     ai = a.ai;
     checks.push(a.check);
@@ -289,7 +320,8 @@ async function runGate(heatId, { by } = {}) {
   const warnings = checks.filter((c) => c.status === 'WARN').map((c) => c.summary);
 
   const now = new Date();
-  if (store.heats.get(heatId) !== heat || heat.status !== 'PLANNED' || fingerprint(heat) !== observedFingerprint) {
+  if (store.heats.get(heatId) !== heat || heat.status !== 'PLANNED' ||
+      fingerprint(heat) !== observedFingerprint || rulesFingerprint(heat.grade) !== observedRules) {
     throw err(409, 'The heat or charge changed during the gate check. Run the check again.');
   }
   const record = {
@@ -309,6 +341,7 @@ async function runGate(heatId, { by } = {}) {
     ai,
     suggestedAdditions,
     fingerprint: observedFingerprint,
+    rulesFingerprint: observedRules,
     validUntil: new Date(now.getTime() + settings.gateValidityMinutes * 60000),
   };
   // Energy this charge will need (and what a HOLD saves) — shown with the decision.
@@ -367,4 +400,4 @@ function startMelting(heatId, { operator, acknowledgeWarnings, override } = {}) 
   return heat;
 }
 
-module.exports = { runGate, startMelting, specFor, fingerprint };
+module.exports = { runGate, startMelting, specFor, fingerprint, rulesFingerprint, evaluateCharge };

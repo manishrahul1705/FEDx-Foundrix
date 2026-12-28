@@ -112,10 +112,20 @@ function supplierGradeD(lot) {
 }
 
 function ingestCsv(csvText, meta = {}) {
-  const readings = parseCsv(csvText).map((r) => ({ ...r, flags: flagPiece(r) }));
+  let parsed;
+  try {
+    parsed = parseCsv(csvText);
+  } catch (error) {
+    if (!/^CSV_/.test(error.code || '')) throw error;
+    throw Object.assign(new Error('Malformed handheld inspection CSV'), { status: 400, importCode: 'MALFORMED_CSV' });
+  }
+  const readings = parsed.map((r) => ({ ...r, flags: flagPiece(r) }));
   if (!readings.length) throw Object.assign(new Error('CSV contains no readings'), { status: 400 });
 
   const lotIds = [...new Set(readings.map((r) => r.lotId))];
+  if (meta.expectedLotId && (lotIds.length !== 1 || lotIds[0] !== meta.expectedLotId)) {
+    throw Object.assign(new Error('CSV readings do not match the selected lot'), { status: 400, importCode: 'LOT_MISMATCH' });
+  }
   if (lotIds.length !== 1) throw Object.assign(new Error('One session must cover exactly one lot'), { status: 400 });
   const lot = store.getLot(lotIds[0]);
   if (!lot) throw Object.assign(new Error(`Lot ${lotIds[0]} not found`), { status: 404 });
@@ -129,6 +139,7 @@ function ingestCsv(csvText, meta = {}) {
     deviceId: readings[0].deviceId,
     inspector: meta.inspector || 'Yard inspector',
     via: meta.via || 'CSV_UPLOAD',
+    ingestedAt: new Date(),
     startedAt: new Date(readings[0].timestamp || Date.now()),
     endedAt: new Date(readings[readings.length - 1].timestamp || Date.now()),
     readings,
