@@ -1,16 +1,16 @@
 {
-  "packageId": "b9674148-df27-4c73-9c0b-5439a991bb1c",
-  "heatId": "H-1055",
-  "gateId": "G-H-1055-1",
+  "packageId": "d211a490-5481-43d2-aa45-a589e9479a74",
+  "heatId": "H-1059",
+  "gateId": "G-H-1059-1",
   "grade": "SG-IRON",
   "targetKg": 1020,
-  "createdAt": "2026-12-28T04:47:08.356Z",
-  "expiresAt": "2026-12-28T05:17:08.265Z",
+  "createdAt": "2026-12-28T14:08:34.908Z",
+  "expiresAt": "2026-12-28T14:38:34.864Z",
   "diagnosis": {
     "signal": {
-      "heatId": "H-1055",
-      "gateId": "G-H-1055-1",
-      "observedAt": "2026-12-28T04:47:08.265Z"
+      "heatId": "H-1059",
+      "gateId": "G-H-1059-1",
+      "observedAt": "2026-12-28T14:08:34.864Z"
     },
     "classification": "incident",
     "severity": "high",
@@ -65,32 +65,32 @@
     "evidence": [
       {
         "id": "E1",
-        "source": "premelt/heats/H-1055/gate/G-H-1055-1",
-        "at": "2026-12-28T04:47:08.265Z",
+        "source": "premelt/heats/H-1059/gate/G-H-1059-1",
+        "at": "2026-12-28T14:08:34.864Z",
         "data": {
           "decision": "HOLD",
           "stale": false,
-          "validUntil": "2026-12-28T05:17:08.265Z"
+          "validUntil": "2026-12-28T14:38:34.864Z"
         }
       },
       {
         "id": "E2",
-        "source": "premelt/heats/H-1055/gate/G-H-1055-1/checks/stock",
-        "at": "2026-12-28T04:47:08.265Z",
+        "source": "premelt/heats/H-1059/gate/G-H-1059-1/checks/stock",
+        "at": "2026-12-28T14:08:34.864Z",
         "data": {
           "kind": "stock_shortage",
-          "lotId": "PIG-0921",
+          "lotId": "PIG-0923",
           "actual": 360,
           "limit": 400
         }
       },
       {
         "id": "E3",
-        "source": "premelt/heats/H-1055/materials/ledger",
-        "at": "2026-12-28T04:47:08.330Z",
+        "source": "premelt/heats/H-1059/materials/ledger",
+        "at": "2026-12-28T14:08:34.897Z",
         "data": {
           "kind": "material_ledger",
-          "lotId": "PIG-0921",
+          "lotId": "PIG-0923",
           "exists": true,
           "availableKg": 360,
           "releaseStatus": "RELEASED"
@@ -98,11 +98,11 @@
       },
       {
         "id": "E4",
-        "source": "premelt/heats/H-1055/materials/movement-replay",
-        "at": "2026-12-28T04:47:08.331Z",
+        "source": "premelt/heats/H-1059/materials/movement-replay",
+        "at": "2026-12-28T14:08:34.898Z",
         "data": {
           "kind": "stock_movement_replay",
-          "lotId": "PIG-0921",
+          "lotId": "PIG-0923",
           "entries": 2,
           "balanceAtGateKg": 360,
           "requiredKg": 400
@@ -110,12 +110,12 @@
       },
       {
         "id": "E5",
-        "source": "premelt/heats/H-1055/materials/movement",
-        "at": "2026-12-28T04:47:08.238Z",
+        "source": "premelt/heats/H-1059/materials/movement",
+        "at": "2026-12-28T14:08:34.853Z",
         "data": {
           "kind": "stock_threshold_crossing",
-          "lotId": "PIG-0921",
-          "movementId": "MV-02701",
+          "lotId": "PIG-0923",
+          "movementId": "MV-02713",
           "type": "ADJUST",
           "beforeKg": 500,
           "afterKg": 360,
@@ -164,28 +164,28 @@
     "timeline": [
       {
         "evidenceId": "E5",
-        "source": "premelt/heats/H-1055/materials/movement",
-        "at": "2026-12-28T04:47:08.238Z"
+        "source": "premelt/heats/H-1059/materials/movement",
+        "at": "2026-12-28T14:08:34.853Z"
       },
       {
         "evidenceId": "E1",
-        "source": "premelt/heats/H-1055/gate/G-H-1055-1",
-        "at": "2026-12-28T04:47:08.265Z"
+        "source": "premelt/heats/H-1059/gate/G-H-1059-1",
+        "at": "2026-12-28T14:08:34.864Z"
       },
       {
         "evidenceId": "E2",
-        "source": "premelt/heats/H-1055/gate/G-H-1055-1/checks/stock",
-        "at": "2026-12-28T04:47:08.265Z"
+        "source": "premelt/heats/H-1059/gate/G-H-1059-1/checks/stock",
+        "at": "2026-12-28T14:08:34.864Z"
       },
       {
         "evidenceId": "E3",
-        "source": "premelt/heats/H-1055/materials/ledger",
-        "at": "2026-12-28T04:47:08.330Z"
+        "source": "premelt/heats/H-1059/materials/ledger",
+        "at": "2026-12-28T14:08:34.897Z"
       },
       {
         "evidenceId": "E4",
-        "source": "premelt/heats/H-1055/materials/movement-replay",
-        "at": "2026-12-28T04:47:08.331Z"
+        "source": "premelt/heats/H-1059/materials/movement-replay",
+        "at": "2026-12-28T14:08:34.898Z"
       }
     ],
     "usage": {
@@ -196,7 +196,7 @@
     }
   },
   "recommendation": {
-    "evaluated": 4,
+    "evaluated": 5,
     "draft": {
       "source": {
         "type": "same_material_substitution"
@@ -230,7 +230,7 @@
           "afterKg": 400
         },
         {
-          "lotId": "PIG-0921",
+          "lotId": "PIG-0923",
           "beforeKg": 400,
           "afterKg": 0
         }
@@ -349,6 +349,126 @@
         ],
         "externalRiskAssessment": "NOT_RUN",
         "physicalValidation": "PENDING"
+      },
+      "comparison": {
+        "basis": "same_local_checks",
+        "beforeStatus": "LOCAL_CHECKS_UNRESOLVED",
+        "afterStatus": "LOCAL_CHECKS_PASSED",
+        "checks": [
+          {
+            "id": "charge_weight",
+            "before": "PASS",
+            "after": "PASS",
+            "metrics": []
+          },
+          {
+            "id": "lot_status",
+            "before": "PASS",
+            "after": "PASS",
+            "metrics": []
+          },
+          {
+            "id": "stock",
+            "before": "FAIL",
+            "after": "PASS",
+            "metrics": []
+          },
+          {
+            "id": "yard_inspection",
+            "before": "PASS",
+            "after": "PASS",
+            "metrics": []
+          },
+          {
+            "id": "dri_quality",
+            "before": "SKIP",
+            "after": "SKIP",
+            "metrics": []
+          },
+          {
+            "id": "spec_prediction",
+            "before": "PASS",
+            "after": "PASS",
+            "metrics": [
+              {
+                "element": "C",
+                "beforePct": 3.305,
+                "afterPct": 3.305,
+                "minPct": 3,
+                "maxPct": 4
+              },
+              {
+                "element": "Si",
+                "beforePct": 2.3864,
+                "afterPct": 2.3864,
+                "minPct": 1.8,
+                "maxPct": 2.8
+              },
+              {
+                "element": "Mn",
+                "beforePct": 0.7012,
+                "afterPct": 0.7012,
+                "minPct": 0.3,
+                "maxPct": 1
+              },
+              {
+                "element": "P",
+                "beforePct": 0.0346,
+                "afterPct": 0.0346,
+                "minPct": 0.01,
+                "maxPct": 0.08
+              },
+              {
+                "element": "S",
+                "beforePct": 0.0132,
+                "afterPct": 0.0132,
+                "minPct": 0.01,
+                "maxPct": 0.03
+              }
+            ]
+          },
+          {
+            "id": "residuals",
+            "before": "PASS",
+            "after": "PASS",
+            "metrics": [
+              {
+                "element": "Cu",
+                "beforePct": 0.0325,
+                "afterPct": 0.0325,
+                "maxPct": 0.3
+              },
+              {
+                "element": "Cr",
+                "beforePct": 0.0248,
+                "afterPct": 0.0248,
+                "maxPct": 0.08
+              },
+              {
+                "element": "Ni",
+                "beforePct": 0.0255,
+                "afterPct": 0.0255,
+                "maxPct": 0.5
+              },
+              {
+                "element": "Mo",
+                "beforePct": 0.0054,
+                "afterPct": 0.0054,
+                "maxPct": 0.1
+              },
+              {
+                "element": "Sn",
+                "beforePct": 0.0037,
+                "afterPct": 0.0037,
+                "maxPct": 0.05
+              }
+            ]
+          }
+        ],
+        "remaining": [
+          "Independent risk assessment",
+          "Physical verification and reviewer confirmation of current lot availability"
+        ]
       }
     },
     "reason": "Draft passed the available local checks. Review the remaining validation before any operational decision.",
@@ -359,6 +479,19 @@
         },
         "status": "LOCAL_CHECKS_PASSED",
         "unresolvedChecks": []
+      },
+      {
+        "source": {
+          "type": "same_grade_template",
+          "heatId": "H-1055"
+        },
+        "status": "LOCAL_CHECKS_UNRESOLVED",
+        "unresolvedChecks": [
+          "lot_status",
+          "stock",
+          "yard_inspection",
+          "spec_prediction"
+        ]
       },
       {
         "source": {
@@ -398,7 +531,7 @@
     ]
   },
   "impact": {
-    "heatId": "H-1055",
+    "heatId": "H-1059",
     "recordedGate": "HOLD",
     "proposedStockDelta": [
       {
@@ -407,7 +540,7 @@
         "afterKg": 400
       },
       {
-        "lotId": "PIG-0921",
+        "lotId": "PIG-0923",
         "beforeKg": 400,
         "afterKg": 0
       }
@@ -437,18 +570,18 @@
   },
   "trace": [
     {
-      "at": "2026-12-28T04:47:08.356Z",
+      "at": "2026-12-28T14:08:34.908Z",
       "event": "DIAGNOSIS_CAPTURED",
-      "gateId": "G-H-1055-1"
+      "gateId": "G-H-1059-1"
     },
     {
-      "at": "2026-12-28T04:47:08.356Z",
+      "at": "2026-12-28T14:08:34.908Z",
       "event": "DRAFT_VALIDATION",
-      "evaluated": 4,
+      "evaluated": 5,
       "result": "LOCAL_CHECKS_PASSED"
     },
     {
-      "at": "2026-12-28T04:47:08.356Z",
+      "at": "2026-12-28T14:08:34.908Z",
       "event": "STOPPED_AT_REVIEW",
       "state": "PENDING_REVIEW"
     }
@@ -456,7 +589,7 @@
   "usage": {
     "externalCalls": 0,
     "modelTokens": 0,
-    "candidatePreviews": 4
+    "candidatePreviews": 5
   },
   "current": true
 }

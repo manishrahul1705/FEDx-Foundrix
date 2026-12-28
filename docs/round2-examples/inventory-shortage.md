@@ -1,8 +1,8 @@
-# MetalliSense approval package b9674148-df27-4c73-9c0b-5439a991bb1c
+# MetalliSense approval package d211a490-5481-43d2-aa45-a589e9479a74
 
-Heat **H-1055**, grade **SG-IRON**, target **1020 kg**.
-Gate **G-H-1055-1** · **HOLD** · Review **PENDING_REVIEW**.
-Package current: **yes**. Created 2026-12-28T04:47:08.356Z. Expires 2026-12-28T05:17:08.265Z.
+Heat **H-1059**, grade **SG-IRON**, target **1020 kg**.
+Gate **G-H-1059-1** · **HOLD** · Review **PENDING_REVIEW**.
+Package current: **yes**. Created 2026-12-28T14:08:34.908Z. Expires 2026-12-28T14:38:34.864Z.
 
 ## Diagnosis and evidence
 
@@ -10,20 +10,20 @@ incident · high severity · high confidence
 
 - Stock movement: A ledger movement reduced previously sufficient stock below the charge requirement, and the reconstructed balance matches the gate. (E5, E4, E1, E2)
 - Inventory: The requested mass exceeded the available stock. (E1, E2)
-- E1 | premelt/heats/H-1055/gate/G-H-1055-1 | 2026-12-28T04:47:08.265Z | {"decision":"HOLD","stale":false,"validUntil":"2026-12-28T05:17:08.265Z"}
-- E2 | premelt/heats/H-1055/gate/G-H-1055-1/checks/stock | 2026-12-28T04:47:08.265Z | {"kind":"stock_shortage","lotId":"PIG-0921","actual":360,"limit":400}
-- E3 | premelt/heats/H-1055/materials/ledger | 2026-12-28T04:47:08.330Z | {"kind":"material_ledger","lotId":"PIG-0921","exists":true,"availableKg":360,"releaseStatus":"RELEASED"}
-- E4 | premelt/heats/H-1055/materials/movement-replay | 2026-12-28T04:47:08.331Z | {"kind":"stock_movement_replay","lotId":"PIG-0921","entries":2,"balanceAtGateKg":360,"requiredKg":400}
-- E5 | premelt/heats/H-1055/materials/movement | 2026-12-28T04:47:08.238Z | {"kind":"stock_threshold_crossing","lotId":"PIG-0921","movementId":"MV-02701","type":"ADJUST","beforeKg":500,"afterKg":360,"changeKg":-140,"requiredKg":400}
+- E1 | premelt/heats/H-1059/gate/G-H-1059-1 | 2026-12-28T14:08:34.864Z | {"decision":"HOLD","stale":false,"validUntil":"2026-12-28T14:38:34.864Z"}
+- E2 | premelt/heats/H-1059/gate/G-H-1059-1/checks/stock | 2026-12-28T14:08:34.864Z | {"kind":"stock_shortage","lotId":"PIG-0923","actual":360,"limit":400}
+- E3 | premelt/heats/H-1059/materials/ledger | 2026-12-28T14:08:34.897Z | {"kind":"material_ledger","lotId":"PIG-0923","exists":true,"availableKg":360,"releaseStatus":"RELEASED"}
+- E4 | premelt/heats/H-1059/materials/movement-replay | 2026-12-28T14:08:34.898Z | {"kind":"stock_movement_replay","lotId":"PIG-0923","entries":2,"balanceAtGateKg":360,"requiredKg":400}
+- E5 | premelt/heats/H-1059/materials/movement | 2026-12-28T14:08:34.853Z | {"kind":"stock_threshold_crossing","lotId":"PIG-0923","movementId":"MV-02713","type":"ADJUST","beforeKg":500,"afterKg":360,"changeKg":-140,"requiredKg":400}
 
 ## Recommendation and impact
 
 Draft passed the available local checks. Review the remaining validation before any operational decision.
-Candidates checked: 4. Stock reserved: no. Changes applied: no.
+Candidates checked: 5. Stock reserved: no. Changes applied: no.
 
 Draft source: same_material_substitution
 - PIG-0901: 0 kg → 400 kg
-- PIG-0921: 400 kg → 0 kg
+- PIG-0923: 400 kg → 0 kg
 
 ## Validation preview
 
@@ -45,6 +45,28 @@ Local result: LOCAL_CHECKS_PASSED. External risk: NOT_RUN. Physical validation: 
 - Ni: 0.0255% predicted, max 0.5% (PASS)
 - Mo: 0.0054% predicted, max 0.1% (PASS)
 - Sn: 0.0037% predicted, max 0.05% (PASS)
+
+## Charge before and after
+
+- charge_weight: PASS → PASS
+- lot_status: PASS → PASS
+- stock: FAIL → PASS
+- yard_inspection: PASS → PASS
+- dri_quality: SKIP → SKIP
+- spec_prediction: PASS → PASS
+- C: 3.305% → 3.305% predicted
+- Si: 2.3864% → 2.3864% predicted
+- Mn: 0.7012% → 0.7012% predicted
+- P: 0.0346% → 0.0346% predicted
+- S: 0.0132% → 0.0132% predicted
+- residuals: PASS → PASS
+- Cu: 0.0325% → 0.0325% predicted
+- Cr: 0.0248% → 0.0248% predicted
+- Ni: 0.0255% → 0.0255% predicted
+- Mo: 0.0054% → 0.0054% predicted
+- Sn: 0.0037% → 0.0037% predicted
+- Independent risk assessment
+- Physical verification and reviewer confirmation of current lot availability
 
 ## Remaining validation
 
@@ -74,11 +96,11 @@ Execution permission: none. Reviewer identity: self-attested for the local demo.
 
 ## Timeline
 
-- 2026-12-28T04:47:08.238Z | E5 | premelt/heats/H-1055/materials/movement
-- 2026-12-28T04:47:08.265Z | E1 | premelt/heats/H-1055/gate/G-H-1055-1
-- 2026-12-28T04:47:08.265Z | E2 | premelt/heats/H-1055/gate/G-H-1055-1/checks/stock
-- 2026-12-28T04:47:08.330Z | E3 | premelt/heats/H-1055/materials/ledger
-- 2026-12-28T04:47:08.331Z | E4 | premelt/heats/H-1055/materials/movement-replay
+- 2026-12-28T14:08:34.853Z | E5 | premelt/heats/H-1059/materials/movement
+- 2026-12-28T14:08:34.864Z | E1 | premelt/heats/H-1059/gate/G-H-1059-1
+- 2026-12-28T14:08:34.864Z | E2 | premelt/heats/H-1059/gate/G-H-1059-1/checks/stock
+- 2026-12-28T14:08:34.897Z | E3 | premelt/heats/H-1059/materials/ledger
+- 2026-12-28T14:08:34.898Z | E4 | premelt/heats/H-1059/materials/movement-replay
 
 ## Trace and usage
 
@@ -87,7 +109,7 @@ Execution permission: none. Reviewer identity: self-attested for the local demo.
 - materials/movement-replay: ok (E4)
 - materials/movement: ok (E5)
 - stock: ok (E2)
-- 2026-12-28T04:47:08.356Z | DIAGNOSIS_CAPTURED | G-H-1055-1
-- 2026-12-28T04:47:08.356Z | DRAFT_VALIDATION | LOCAL_CHECKS_PASSED
-- 2026-12-28T04:47:08.356Z | STOPPED_AT_REVIEW | PENDING_REVIEW
+- 2026-12-28T14:08:34.908Z | DIAGNOSIS_CAPTURED | G-H-1059-1
+- 2026-12-28T14:08:34.908Z | DRAFT_VALIDATION | LOCAL_CHECKS_PASSED
+- 2026-12-28T14:08:34.908Z | STOPPED_AT_REVIEW | PENDING_REVIEW
 External calls: 0. Model tokens: 0.

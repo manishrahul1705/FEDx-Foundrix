@@ -25,7 +25,11 @@ function num(v) {
 }
 
 function parseCsv(csvText) {
-  const records = parse(csvText, { columns: true, trim: true, skip_empty_lines: true });
+  const records = parse(csvText, { columns: headers => {
+    if (!headers.includes('lot_id')) throw Object.assign(new Error('Inspection CSV is missing the required lot_id column'),
+      { status: 400, importCode: 'SCHEMA_MISSING_LOT_ID' });
+    return headers;
+  }, bom: true, trim: true, skip_empty_lines: true });
   return records.map((r) => {
     const values = {};
     ELEMENTS.forEach((el) => { values[el] = num(r[el]); });
@@ -111,7 +115,7 @@ function supplierGradeD(lot) {
   return g && g.grade === 'D' ? g : null;
 }
 
-function ingestCsv(csvText, meta = {}) {
+function inspectCsv(csvText, meta = {}) {
   let parsed;
   try {
     parsed = parseCsv(csvText);
@@ -132,6 +136,18 @@ function ingestCsv(csvText, meta = {}) {
   if (!SCRAP_TYPES.includes(lot.materialType)) throw Object.assign(new Error(`${lot.lotId} is ${lot.materialType}; yard gun inspection is for scrap lots`), { status: 400 });
 
   const { evidence, decision } = evaluate(readings);
+  return { lot, readings, evidence, decision };
+}
+
+function previewCsv(csvText, expectedLotId) {
+  const { lot, evidence, decision } = inspectCsv(csvText, { expectedLotId });
+  return { lotId: lot.lotId, schema: 'PASS', screening: decision.status,
+    readings: evidence.piecesTested, reliableReadings: evidence.reliable,
+    changesApplied: false, releaseDecision: 'NOT_APPLIED' };
+}
+
+function ingestCsv(csvText, meta = {}) {
+  const { lot, readings, evidence, decision } = inspectCsv(csvText, meta);
   const session = store.sessions.add({
     sessionId: meta.sessionId || store.sessions.nextId(),
     lotId: lot.lotId,
@@ -177,4 +193,4 @@ function ingestCsv(csvText, meta = {}) {
   return session;
 }
 
-module.exports = { ingestCsv, parseCsv, evaluate, flagPiece };
+module.exports = { ingestCsv, previewCsv, parseCsv, evaluate, flagPiece };

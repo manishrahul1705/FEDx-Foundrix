@@ -233,13 +233,18 @@ router.get('/gun/sessions/:sessionId/csv', (req, res) => {
   res.type('text/csv').attachment(`${s.sessionId}.csv`).send(s.csv);
 });
 // Real gun export (or any CSV in the same format): text/csv body, or JSON { csv, inspector }
-router.post('/gun/ingest-csv', express.text({ type: ['text/csv', 'text/plain'], limit: '2mb' }), wrap((req) => {
+const csvBody = express.text({ type: ['text/csv', 'text/plain'], limit: '2mb' });
+function inspectionUpload(req) {
   const csv = typeof req.body === 'string' ? req.body : req.body?.csv;
   if (typeof csv !== 'string' || !csv.trim()) throw bad(400, 'Send the CSV as text/csv, or JSON { "csv": "..." }');
   const expectedLotId = req.query.lotId ?? req.body?.lotId;
   if (expectedLotId !== undefined && !['STEEL_SCRAP', 'CI_SCRAP'].includes(store.getLot(expectedLotId)?.materialType)) {
     throw bad(400, 'Select a known scrap lot for this inspection import');
   }
+  return { csv, expectedLotId };
+}
+router.post('/gun/ingest-csv', csvBody, wrap((req) => {
+  const { csv, expectedLotId } = inspectionUpload(req);
   try {
     return sessionSummary(ingestCsv(csv, { inspector: req.query.inspector || req.body?.inspector, via: 'CSV_UPLOAD', expectedLotId }));
   } catch (error) {
@@ -302,6 +307,8 @@ router.post('/heats/:heatId/remediation/:packageId/decision', wrap((req) => {
   requireRemediationReviewer(req);
   return remediation.decide(req.params.heatId, req.params.packageId, req.body);
 }));
+router.post('/heats/:heatId/remediation/:packageId/inspection-preview', csvBody, wrap((req) =>
+  remediation.validateInspection(req.params.heatId, req.params.packageId, inspectionUpload(req))));
 router.get('/heats/:heatId', wrap((req) => {
   const h = store.heats.get(req.params.heatId);
   if (!h) throw bad(404, 'Heat not found');

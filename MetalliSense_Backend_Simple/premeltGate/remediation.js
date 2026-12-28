@@ -2,6 +2,7 @@ const { randomUUID } = require('node:crypto');
 const store = require('./store');
 const gate = require('./gateEngine');
 const { investigateHeat } = require('./incidentInvestigation');
+const { previewCsv } = require('./gunIngest');
 
 const packages = new Map();
 const MAX_PACKAGES = 250;
@@ -51,6 +52,19 @@ function preview(heat, charge) {
   };
 }
 
+function compareValidation(before, after) {
+  const baseline = new Map(before.checks.map(check => [check.id, check]));
+  return { basis: 'same_local_checks', beforeStatus: before.status, afterStatus: after.status,
+    checks: after.checks.map(check => {
+      const prior = baseline.get(check.id);
+      return { id: check.id, before: prior?.status ?? 'NOT_RUN', after: check.status,
+        metrics: check.limits.map(limit => ({ element: limit.element,
+          beforePct: prior?.limits.find(item => item.element === limit.element)?.predictedPct ?? null,
+          afterPct: limit.predictedPct, minPct: limit.minPct, maxPct: limit.maxPct })) };
+    }),
+    remaining: ['Independent risk assessment', 'Physical verification and reviewer confirmation of current lot availability'] };
+}
+
 function candidatesFor(heat, implicated) {
   const candidates = [];
   for (const { lotId, kg } of heat.charge.filter(line => implicated.has(line.lotId))) {
@@ -82,7 +96,8 @@ function propose(heat, diagnosis) {
     const imports = diagnosis.evidence.filter(({ data }) => data.kind === 'inspection_import_rejected');
     for (const { id, data } of imports) actions.push({ owner: 'Yard data steward', evidenceIds: [id],
       recommendation: data.code === 'LOT_MISMATCH' ? 'Reconcile the export lot identifier with the selected lot in a staging copy.'
-        : 'Obtain a corrected device export and validate its CSV structure in staging.',
+        : data.code === 'SCHEMA_MISSING_LOT_ID' ? 'Confirm the exporter mapping with the source owner and supply a staging export with the required lot_id column.'
+          : 'Obtain a corrected device export and validate its CSV structure in staging.',
       impact: 'Restores the evidence path for the affected inspection.',
       risk: 'A corrected file could still carry readings from the wrong lot or incomplete measurements.',
       validation: 'Confirm the lot identifier, required columns, and a single complete session in staging before requesting review.',
@@ -140,7 +155,9 @@ function propose(heat, diagnosis) {
   passing.sort((a, b) => a.changes.length - b.changes.length ||
     a.changes.reduce((sum, line) => sum + Math.abs(line.afterKg - line.beforeKg), 0) -
     b.changes.reduce((sum, line) => sum + Math.abs(line.afterKg - line.beforeKg), 0));
-  return { evaluated: evaluated.length, draft: passing[0] ?? null,
+  const draft = passing[0] ?? null;
+  if (draft) draft.comparison = compareValidation(preview(heat, heat.charge), draft.validation);
+  return { evaluated: evaluated.length, draft,
     reason: passing.length ? 'Draft passed the available local checks. Review the remaining validation before any operational decision.'
       : 'No candidate passed the local checks. Keep the current HOLD and ask an engineer for a charge review.',
     candidateResults: evaluated.map(({ source, validation }) => ({ source, status: validation.status,
@@ -175,6 +192,20 @@ function find(heatId, packageId) {
   const record = packages.get(packageId);
   if (!record || record.heatId !== heatId) throw error(404, 'Approval package not found');
   return record;
+}
+
+function validateInspection(heatId, packageId, { csv, expectedLotId }) {
+  const record = find(heatId, packageId);
+  if (!isCurrent(record)) throw error(409, 'The package is stale. Run a fresh gate check and regenerate it.');
+  if (record.approval.decision) throw error(409, 'The human decision is already recorded');
+  const evidence = record.diagnosis.evidence.find(item => item.data.kind === 'inspection_import_rejected' &&
+    item.data.code === 'SCHEMA_MISSING_LOT_ID' && item.data.lotId === expectedLotId);
+  if (!evidence) throw error(400, 'Select the affected lot from this package’s inspection schema evidence');
+  const after = previewCsv(csv, expectedLotId);
+  record.recommendation.inspectionPreview = { evidenceId: evidence.id,
+    before: { schema: 'FAIL', missingRequiredColumn: evidence.data.missingRequiredColumn }, after,
+    remaining: ['Verify the staged export against the source readings', 'Have the yard data owner review the actual inspection and obtain a fresh gate result'] };
+  return view(record);
 }
 
 function create(heatId) {
@@ -272,12 +303,20 @@ function renderReport(record) {
   for (const action of recommendation.actions || []) lines.push('', `**${escape(action.owner)}** (${escape(action.evidenceIds.join(', '))})`,
     ...bullets([action.recommendation, `Impact: ${action.impact}`, `Risk: ${action.risk}`,
       `Validation: ${action.validation}`, `Rollback: ${action.rollback}`]));
+  const inspection = recommendation.inspectionPreview;
+  if (inspection) lines.push('', '## Inspection before and after', '',
+    `Before: ${inspection.before.schema} (${inspection.evidenceId}). After staged replay: ${inspection.after.schema}; screening ${escape(inspection.after.screening)}.`,
+    'Live inspection and lot release remain unchanged.', ...bullets(inspection.remaining));
   if (draft) lines.push('', `Draft source: ${escape(draft.source.type)} ${escape(draft.source.heatId)}`.trimEnd(),
     ...bullets(draft.changes.map(change => `${change.lotId}: ${change.beforeKg} kg → ${change.afterKg} kg`)),
     '', '## Validation preview', '',
     `Local result: ${draft.validation.status}. External risk: ${draft.validation.externalRiskAssessment}. Physical validation: ${draft.validation.physicalValidation}.`,
     ...bullets(draft.validation.checks.flatMap(check => [`${check.id}: ${check.status}`,
       ...check.limits.map(limit => `${limit.element}: ${limit.predictedPct}% predicted, ${limit.minPct === undefined ? 'max ' : `${limit.minPct}% to `}${limit.maxPct}% (${limit.status})`)])));
+  if (draft?.comparison) lines.push('', '## Charge before and after', '',
+    ...bullets(draft.comparison.checks.flatMap(check => [`${check.id}: ${check.before} → ${check.after}`,
+      ...check.metrics.map(({ element, beforePct, afterPct }) => `${element}: ${beforePct ?? 'unavailable'}% → ${afterPct}% predicted`)])),
+    ...bullets(draft.comparison.remaining));
   lines.push('', '## Remaining validation', '', ...bullets(record.validationPlan),
     '', '## Risks', '', ...bullets(record.risks), '', '## Rollback', '', ...bullets(record.rollback),
     '', '## Human review', '', 'Execution permission: none. Reviewer identity: self-attested for the local demo.',
@@ -292,4 +331,4 @@ function renderReport(record) {
   return lines.join('\n');
 }
 
-module.exports = { create, get: (heatId, packageId) => view(find(heatId, packageId)), decide, renderReport };
+module.exports = { create, get: (heatId, packageId) => view(find(heatId, packageId)), decide, validateInspection, renderReport };

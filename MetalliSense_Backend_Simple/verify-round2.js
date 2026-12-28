@@ -34,13 +34,37 @@ async function inventoryScenario(request) {
   return `/heats/${heat.heatId}`;
 }
 
+async function schemaScenario(request, { grade = 'SG-IRON', reverse = false, simultaneous = false } = {}) {
+  const store = require('./premeltGate/store');
+  const { simulateSession, toCsv } = require('./premeltGate/gunSimulator');
+  const lot = await request('/lots', { body: { materialType: 'CI_SCRAP', receivedKg: 650 } });
+  const decoy = await request('/lots', { body: { materialType: 'STEEL_SCRAP', receivedKg: 800 } });
+  const csv = toCsv(simulateSession(store.getLot(lot.lotId), { pieces: 15, surfacePrepared: true }).rows);
+  const renamed = csv.replace(/^([^\r\n]*)/, header => header.replace(/\blot_id\b/, 'batch_id'));
+  const uploads = [
+    { lotId: lot.lotId, csv: renamed },
+    { lotId: decoy.lotId, csv: 'lot_id,device_id\nunknown,"private decoy payload' },
+  ];
+  for (const body of reverse ? uploads.reverse() : uploads) await request('/gun/ingest-csv', { body, status: 400 });
+  const charge = [{ lotId: lot.lotId, kg: 300 }];
+  let shortLot;
+  if (simultaneous) {
+    shortLot = await request('/lots', { body: { materialType: 'PIG_IRON', receivedKg: 80 } });
+    charge.push({ lotId: shortLot.lotId, kg: 120 });
+  }
+  const heat = await request('/heats', { body: { grade, charge, targetKg: simultaneous ? 420 : 300 } });
+  return { heat: `/heats/${heat.heatId}`, lotId: lot.lotId, decoyId: decoy.lotId, shortLotId: shortLot?.lotId, csv, renamed };
+}
+
 async function liveDemo(request, scenario) {
-  const scenarios = { charge: async () => '/heats/H-1053', inspection: inspectionScenario, inventory: inventoryScenario };
-  if (!Object.hasOwn(scenarios, scenario)) throw new Error('Choose a demo scenario: charge, inspection, or inventory');
-  const heat = await scenarios[scenario](request);
+  const scenarios = { charge: async () => '/heats/H-1053', inspection: inspectionScenario, inventory: inventoryScenario, schema: schemaScenario };
+  if (!Object.hasOwn(scenarios, scenario)) throw new Error('Choose a demo scenario: charge, inspection, inventory, or schema');
+  const fixture = await scenarios[scenario](request);
+  const heat = typeof fixture === 'string' ? fixture : fixture.heat;
   await request(`${heat}/gate-check`, { body: { by: 'demo fixture' } });
   const pack = await request(`${heat}/remediation`, { body: {} });
   const url = `${heat}/remediation/${pack.packageId}`;
+  if (scenario === 'schema') await request(`${url}/inspection-preview`, { body: { lotId: fixture.lotId, csv: fixture.csv } });
   console.log(await request(`${url}/report`, { markdown: true }));
   const terminal = createInterface({ input: process.stdin, output: process.stdout });
   const answers = terminal[Symbol.asyncIterator]();
@@ -135,6 +159,11 @@ async function main() {
     assert.equal(pack.recommendation.draft.validation.status, 'LOCAL_CHECKS_PASSED');
     assert.equal(pack.recommendation.draft.validation.totalKg, pack.targetKg);
     assert.equal(pack.recommendation.draft.validation.externalRiskAssessment, 'NOT_RUN');
+    const residual = pack.recommendation.draft.comparison.checks.find(check => check.id === 'residuals');
+    assert.equal(residual.before, 'FAIL');
+    assert.equal(residual.after, 'PASS');
+    const copper = residual.metrics.find(item => item.element === 'Cu');
+    assert(copper.beforePct > copper.maxPct && copper.afterPct < copper.maxPct);
     assert(pack.impact.proposedStockDelta.some(line => line.lotId === 'PIG-1053' && line.afterKg === 0));
     assert(pack.diagnosis.evidence.some(item => item.data.element === 'Cu' && item.data.actual > item.data.limit));
     assert(pack.validationPlan.length && pack.rollback.length && pack.risks.length);
@@ -230,6 +259,43 @@ async function main() {
       store.restore(inspectionState);
     }
     console.log('PASS: malformed inspection upload is linked to a missing inspection; approval is refused.');
+
+    for (const options of [{}, { grade: 'GREY-IRON', reverse: true, simultaneous: true },
+      { grade: 'LOW-CARBON-STEEL', reverse: false, simultaneous: true }]) {
+      const fixture = await schemaScenario(request, options);
+      assert.equal((await request(`${fixture.heat}/gate-check`, { body: {} })).decision, 'HOLD');
+      const beforeSchemaReview = JSON.stringify(store.snapshot());
+      const schemaPack = await request(`${fixture.heat}/remediation`, { body: {} });
+      assert.equal(schemaPack.approval.state, 'NEEDS_EVIDENCE');
+      const evidence = schemaPack.diagnosis.evidence.find(item => item.data.code === 'SCHEMA_MISSING_LOT_ID');
+      assert.equal(evidence.data.lotId, fixture.lotId);
+      assert.equal(evidence.data.missingRequiredColumn, 'lot_id');
+      assert(schemaPack.diagnosis.causes.some(item => item.domain === 'Inspection data contract' && item.evidenceIds.includes(evidence.id)));
+      assert(schemaPack.diagnosis.hypotheses.some(item => item.result === 'ruled_out' && item.statement.includes('accepted inspection')));
+      assert(!JSON.stringify(schemaPack).includes(fixture.decoyId));
+      assert(!JSON.stringify(schemaPack).includes('private decoy payload'));
+      if (fixture.shortLotId) assert(schemaPack.diagnosis.evidence.some(item =>
+        item.data.kind === 'stock_shortage' && item.data.lotId === fixture.shortLotId));
+      const path = `${fixture.heat}/remediation/${schemaPack.packageId}`;
+      await request(`${path}/inspection-preview`, { body: { lotId: fixture.lotId, csv: fixture.renamed }, status: 400 });
+      await request(`${path}/inspection-preview`, { body: { lotId: fixture.decoyId, csv: fixture.csv }, status: 400 });
+      const replay = await request(`${path}/inspection-preview`, { body: { lotId: fixture.lotId, csv: fixture.csv } });
+      assert.equal(replay.recommendation.inspectionPreview.before.schema, 'FAIL');
+      assert.equal(replay.recommendation.inspectionPreview.after.schema, 'PASS');
+      assert.equal(replay.recommendation.inspectionPreview.after.changesApplied, false);
+      assert.equal(replay.approval.state, 'NEEDS_EVIDENCE');
+      await request(`${path}/decision`, { body: review, status: 409 });
+      assert.equal(JSON.stringify(store.snapshot()), beforeSchemaReview, 'Schema preview changed live foundry records');
+      if (!options.grade) await capture('inspection-schema-change', path);
+    }
+    const healthyTemplate = await request('/heats/H-1051');
+    const unaffected = await request('/heats', { body: { grade: healthyTemplate.grade, targetKg: healthyTemplate.targetKg,
+      charge: healthyTemplate.charge } });
+    assert.equal((await request(`/heats/${unaffected.heatId}/gate-check`, { body: {} })).decision, 'GO');
+    const misleading = await request(`/heats/${unaffected.heatId}/investigation`);
+    assert.equal(misleading.classification, 'false_alarm');
+    assert.equal(misleading.causes.length, 0);
+    console.log('PASS: schema drift through the live import route, varied grades and lot IDs, reordered decoy events, simultaneous shortages, and isolated before/after checks.');
 
     const inventoryUrl = await inventoryScenario(request);
     assert.equal((await request(`${inventoryUrl}/gate-check`, { body: {} })).decision, 'HOLD');

@@ -10,6 +10,7 @@ Run these commands from the project root. Use `npm.cmd` if PowerShell blocks `np
 npm --prefix MetalliSense_Backend_Simple ci
 npm --prefix MetalliSense_Backend_Simple run verify:round1
 npm --prefix MetalliSense_Backend_Simple run verify:round2
+npm --prefix MetalliSense_Backend_Simple run verify:round2 -- --demo=schema
 npm --prefix MetalliSense_Backend_Simple run verify:round2 -- --demo=inspection
 npm --prefix MetalliSense_Backend_Simple run verify:round2 -- --demo
 ```
@@ -23,7 +24,11 @@ The demo starts the existing Express routes on loopback with the project's seede
 3. **Human review.** Choose `approve`, `reject`, or `return`, then enter a reviewer name and reason. An empty decision leaves the package pending. Show that the heat remains `HOLD` and that the recorded decision reports zero applied changes.
 4. **Failure cases.** Start `--demo=inspection` to see a rejected upload traced to the session index and a review that accepts return or rejection. Start `--demo=inventory` to reproduce a stock shortfall on a newly created lot and trace the exact ledger movement that crossed the required balance. The automated verifier also exercises contradictory source records, stale review rejection, and several assessment failures. It compares complete foundry snapshots before and after review.
 
-To regenerate the example packages, add `-- --export=/absolute/path` to the `verify:round2` command. It writes JSON and Markdown pairs for the charge, inspection upload, stock shortage and assessment contract incidents after the acceptance checks pass.
+The schema demo sends a simulated device export with a renamed `lot_id` column through the actual upload route. The investigation links the import rejection, missing accepted session and HOLD, and excludes the unrelated failed upload. The terminal then stages a synthetic export with the expected column and displays the schema check before and after. The preview stores only its result in the package. It leaves the inspection session, inventory, and HOLD untouched, and the package still needs evidence and a human decision.
+
+For charge drafts the report compares the same local checks and predicted chemistry on the original and proposed charges. It lists the external assessment and physical validation that remain pending.
+
+To regenerate the example packages, add `-- --export=/absolute/path` to the `verify:round2` command. It writes JSON and Markdown pairs for the charge, inspection upload, inspection schema change, stock shortage and assessment contract incidents after the acceptance checks pass.
 
 The verifier also checks HTTP 429 recovery and new upstream check types. A 429 records a valid `Retry-After` when available and gives the service owner a recovery plan. The investigation sends no retry. An unknown check is cited by its ordinal in the failed-check list. If the gate provides a typed diagnostic such as `diagnostics: { kind: "schema_version", expected: 2, observed: 3 }`, the investigator can identify the mismatch without recognizing the check name. Sparse signals request the specific source record needed and withhold a draft.
 
@@ -48,6 +53,7 @@ All paths below are relative to `/api/v2/premelt`. Use the existing backend's po
 | `GET /heats/:heatId/remediation/:packageId` | Current package, including proposed impact, risks, validation, rollback and review status. |
 | `GET /heats/:heatId/remediation/:packageId/report` | Markdown report. Add `?format=json` for the complete machine-readable record. |
 | `POST /heats/:heatId/remediation/:packageId/decision` | Record a human decision. Requires `action`, `reviewer` and `reason`. |
+| `POST /heats/:heatId/remediation/:packageId/inspection-preview` | Stage corrected inspection CSV with `{ lotId, csv }` for the lot cited by a schema-drift package. Adds a before/after summary to that package. |
 
 ```json
 {

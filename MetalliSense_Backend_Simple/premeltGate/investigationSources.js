@@ -3,7 +3,7 @@ const store = require('./store');
 const time = value => value == null ? NaN : new Date(value).getTime();
 const safeId = value => /^[A-Z]{2,8}-\d{3,10}$/.test(value || '');
 const RELEASE = new Set(['RELEASED', 'RESTRICTED', 'AWAITING_QA', 'PROVISIONAL', 'QUARANTINED', 'REJECTED', 'CONSUMED']);
-const UPLOAD_REASONS = new Set(['MALFORMED_CSV', 'LOT_MISMATCH']);
+const UPLOAD_REASONS = new Set(['MALFORMED_CSV', 'LOT_MISMATCH', 'SCHEMA_MISSING_LOT_ID']);
 const OUTCOMES = new Set(['HTTP_ERROR', 'RATE_LIMITED', 'TIMEOUT', 'CONNECTION_ERROR', 'RESPONSE_CONTRACT', 'USABLE_RESPONSE']);
 const MOVEMENT_TYPES = new Set(['ADJUST', 'CHARGE', 'RECEIPT', 'RETURN']);
 
@@ -81,10 +81,13 @@ function inspection({ finding, detail, read, hypothesis, baseline, cause, confli
     hypothesis('An inspection upload was rejected before the gate check.', 'uncertain', [...baseline, index]);
     return;
   }
-  const rejected = read('gun/import-audit', { kind: 'inspection_import_rejected', lotId, code: event.detail }, event.at);
+  const schemaMismatch = event.detail === 'SCHEMA_MISSING_LOT_ID';
+  const rejected = read('gun/import-audit', { kind: 'inspection_import_rejected', lotId, code: event.detail,
+    ...(schemaMismatch && { missingRequiredColumn: 'lot_id' }) }, event.at);
   hypothesis('An inspection upload was rejected before the gate check.', 'supported', [rejected, ...baseline]);
-  if (!accepted.length && !ambiguous) cause('Inspection ingestion',
-    'The upload was rejected and the session index had no accepted inspection at the time of the HOLD.', [rejected, index, ...baseline]);
+  if (!accepted.length && !ambiguous) cause(schemaMismatch ? 'Inspection data contract' : 'Inspection ingestion',
+    schemaMismatch ? 'The inspection export lacked the required lot_id column. The adapter rejected it and the gate had no accepted inspection.'
+      : 'The upload was rejected and the session index had no accepted inspection at the time of the HOLD.', [rejected, index, ...baseline]);
 }
 
 function dependency({ finding, detail, read, hypothesis, baseline, cause }) {

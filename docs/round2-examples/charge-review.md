@@ -1,8 +1,8 @@
-# MetalliSense approval package a2010484-170e-4747-a889-74ae46b0ac9f
+# MetalliSense approval package 26d7bcc0-17fb-4259-ba8b-e3aba64745ba
 
 Heat **H-1053**, grade **SG-IRON**, target **1000 kg**.
 Gate **G-H-1053-1** · **HOLD** · Review **APPROVED_FOR_REVIEW_RECORD**.
-Package current: **yes**. Created 2026-12-28T04:47:07.010Z. Expires 2026-12-28T05:17:06.527Z.
+Package current: **yes**. Created 2026-12-28T14:08:33.665Z. Expires 2026-12-28T14:38:33.398Z.
 
 ## Diagnosis and evidence
 
@@ -10,11 +10,11 @@ incident · high severity · high confidence
 
 - Material release: The lot was ineligible for charging at the recorded gate check. (E1, E2)
 - Chemistry prediction: The predicted concentration exceeded the recorded grade limit. (E1, E4, E5)
-- E1 | premelt/heats/H-1053/gate/G-H-1053-1 | 2026-12-28T04:47:06.527Z | {"decision":"HOLD","stale":false,"validUntil":"2026-12-28T05:17:06.527Z"}
-- E2 | premelt/heats/H-1053/gate/G-H-1053-1/checks/lot_status | 2026-12-28T04:47:06.527Z | {"kind":"lot_status","lotId":"PIG-1053","lotStatus":"QUARANTINED"}
-- E3 | premelt/heats/H-1053/materials/ledger | 2026-12-28T04:47:06.619Z | {"kind":"material_ledger","lotId":"PIG-1053","exists":true,"availableKg":1500,"releaseStatus":"QUARANTINED"}
-- E4 | premelt/heats/H-1053/gate/G-H-1053-1/checks/residuals | 2026-12-28T04:47:06.527Z | {"kind":"chemistry","actual":0.5,"limit":0.3,"element":"Cu","basis":"prediction"}
-- E5 | premelt/heats/H-1053/gate/G-H-1053-1/prediction/sources/Cu | 2026-12-28T04:47:06.527Z | {"element":"Cu","contributors":\[{"lotId":"PIG-1053","sharePct":100}\]}
+- E1 | premelt/heats/H-1053/gate/G-H-1053-1 | 2026-12-28T14:08:33.398Z | {"decision":"HOLD","stale":false,"validUntil":"2026-12-28T14:38:33.398Z"}
+- E2 | premelt/heats/H-1053/gate/G-H-1053-1/checks/lot_status | 2026-12-28T14:08:33.398Z | {"kind":"lot_status","lotId":"PIG-1053","lotStatus":"QUARANTINED"}
+- E3 | premelt/heats/H-1053/materials/ledger | 2026-12-28T14:08:33.606Z | {"kind":"material_ledger","lotId":"PIG-1053","exists":true,"availableKg":1500,"releaseStatus":"QUARANTINED"}
+- E4 | premelt/heats/H-1053/gate/G-H-1053-1/checks/residuals | 2026-12-28T14:08:33.398Z | {"kind":"chemistry","actual":0.5,"limit":0.3,"element":"Cu","basis":"prediction"}
+- E5 | premelt/heats/H-1053/gate/G-H-1053-1/prediction/sources/Cu | 2026-12-28T14:08:33.398Z | {"element":"Cu","contributors":\[{"lotId":"PIG-1053","sharePct":100}\]}
 - Chemistry findings are predictions from charge inputs. Confirm measured composition independently.
 
 ## Recommendation and impact
@@ -51,6 +51,28 @@ Local result: LOCAL_CHECKS_PASSED. External risk: NOT_RUN. Physical validation: 
 - Mo: 0.0054% predicted, max 0.1% (PASS)
 - Sn: 0.0037% predicted, max 0.05% (PASS)
 
+## Charge before and after
+
+- charge_weight: PASS → PASS
+- lot_status: FAIL → PASS
+- stock: PASS → PASS
+- yard_inspection: SKIP → PASS
+- dri_quality: SKIP → SKIP
+- spec_prediction: WARN → PASS
+- C: 3.456% → 3.3049% predicted
+- Si: 2.28% → 2.3889% predicted
+- Mn: 0.6045% → 0.6984% predicted
+- P: 0.035% → 0.0346% predicted
+- S: 0.015% → 0.0132% predicted
+- residuals: FAIL → PASS
+- Cu: 0.5% → 0.0325% predicted
+- Cr: 0.0194% → 0.0248% predicted
+- Ni: 0.02% → 0.0255% predicted
+- Mo: 0.005% → 0.0054% predicted
+- Sn: 0.002% → 0.0037% predicted
+- Independent risk assessment
+- Physical verification and reviewer confirmation of current lot availability
+
 ## Remaining validation
 
 - Compare the proposed lots, masses and local check results against the recorded HOLD.
@@ -71,7 +93,7 @@ Local result: LOCAL_CHECKS_PASSED. External risk: NOT_RUN. Physical validation: 
 ## Human review
 
 Execution permission: none. Reviewer identity: self-attested for the local demo.
-- 2026-12-28T04:47:07.247Z | reviewer-1 | approve | reason recorded privately
+- 2026-12-28T14:08:33.827Z | reviewer-1 | approve | reason recorded privately
 
 ## Hypotheses tested
 
@@ -79,11 +101,11 @@ Execution permission: none. Reviewer identity: self-attested for the local demo.
 
 ## Timeline
 
-- 2026-12-28T04:47:06.527Z | E1 | premelt/heats/H-1053/gate/G-H-1053-1
-- 2026-12-28T04:47:06.527Z | E2 | premelt/heats/H-1053/gate/G-H-1053-1/checks/lot_status
-- 2026-12-28T04:47:06.527Z | E4 | premelt/heats/H-1053/gate/G-H-1053-1/checks/residuals
-- 2026-12-28T04:47:06.527Z | E5 | premelt/heats/H-1053/gate/G-H-1053-1/prediction/sources/Cu
-- 2026-12-28T04:47:06.619Z | E3 | premelt/heats/H-1053/materials/ledger
+- 2026-12-28T14:08:33.398Z | E1 | premelt/heats/H-1053/gate/G-H-1053-1
+- 2026-12-28T14:08:33.398Z | E2 | premelt/heats/H-1053/gate/G-H-1053-1/checks/lot_status
+- 2026-12-28T14:08:33.398Z | E4 | premelt/heats/H-1053/gate/G-H-1053-1/checks/residuals
+- 2026-12-28T14:08:33.398Z | E5 | premelt/heats/H-1053/gate/G-H-1053-1/prediction/sources/Cu
+- 2026-12-28T14:08:33.606Z | E3 | premelt/heats/H-1053/materials/ledger
 
 ## Trace and usage
 
@@ -91,8 +113,8 @@ Execution permission: none. Reviewer identity: self-attested for the local demo.
 - materials/ledger: ok (E3)
 - lot_status: ok (E2)
 - residuals: ok (E4, E5)
-- 2026-12-28T04:47:07.010Z | DIAGNOSIS_CAPTURED | G-H-1053-1
-- 2026-12-28T04:47:07.010Z | DRAFT_VALIDATION | LOCAL_CHECKS_PASSED
-- 2026-12-28T04:47:07.010Z | STOPPED_AT_REVIEW | PENDING_REVIEW
-- 2026-12-28T04:47:07.247Z | HUMAN_DECISION_RECORDED | APPROVED_FOR_REVIEW_RECORD
+- 2026-12-28T14:08:33.665Z | DIAGNOSIS_CAPTURED | G-H-1053-1
+- 2026-12-28T14:08:33.665Z | DRAFT_VALIDATION | LOCAL_CHECKS_PASSED
+- 2026-12-28T14:08:33.665Z | STOPPED_AT_REVIEW | PENDING_REVIEW
+- 2026-12-28T14:08:33.827Z | HUMAN_DECISION_RECORDED | APPROVED_FOR_REVIEW_RECORD
 External calls: 0. Model tokens: 0.
